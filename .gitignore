@@ -1,0 +1,34 @@
+# Dependencies
+node_modules/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Builds & coverage
+dist/
+build/
+coverage/
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+
+# Uploaded / runtime data
+uploads/
+data/
+*.log
+
+# OS & editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Local Docker dev overrides
+docker-compose.override.yml
+
+# Keep confidential assessment PDFs out of git
+*Assessment*.pdf
