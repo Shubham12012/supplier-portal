@@ -18,15 +18,30 @@ export function isValidTransition(from: SupplierState, to: SupplierState): boole
   return ALLOWED_TRANSITIONS[from].includes(to);
 }
 
-// GET /api/suppliers
+// GET /api/suppliers?search=&page=1&limit=10
 // buyer/manager see all; a supplier sees only its own record.
 export async function listSuppliers(req: Request, res: Response): Promise<void> {
   try {
     const user = req.user!;
-    const filter = user.role === 'supplier' ? { _id: user.supplierId } : {};
+    const filter: Record<string, unknown> =
+      user.role === 'supplier' ? { _id: user.supplierId } : {};
 
-    const suppliers = await Supplier.find(filter).sort({ name: 1 });
-    res.json({ suppliers });
+    if (typeof req.query.search === 'string' && req.query.search.trim()) {
+      const escaped = req.query.search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = new RegExp(escaped, 'i');
+      filter.$or = [{ name: regex }, { country: regex }, { code: regex }];
+    }
+
+    const page = Math.max(1, Number(req.query.page) || 1);
+    const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 10));
+    const skip = (page - 1) * limit;
+
+    const [suppliers, total] = await Promise.all([
+      Supplier.find(filter).sort({ name: 1 }).skip(skip).limit(limit),
+      Supplier.countDocuments(filter),
+    ]);
+
+    res.json({ suppliers, total, page, limit });
   } catch (err) {
     console.error('listSuppliers error:', err);
     res.status(500).json({ error: 'Internal server error' });
@@ -74,6 +89,14 @@ export async function changeSupplierState(req: Request, res: Response): Promise<
     if (!toState || !(toState in ALLOWED_TRANSITIONS)) {
       res.status(400).json({
         error: 'toState must be one of: Candidate, Approved, Active, Blocked',
+      });
+      return;
+    }
+
+    // Suppliers only become Active automatically when an award is approved.
+    if (toState === 'Active') {
+      res.status(400).json({
+        error: 'Suppliers cannot be set to Active manually; they become Active when winning an award.',
       });
       return;
     }

@@ -1,4 +1,4 @@
-import { ReactNode } from 'react';
+import { ReactNode, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import {
   Building2,
@@ -9,6 +9,7 @@ import {
   Menu,
 } from 'lucide-react';
 import { AuthUser, UserRole } from '../types';
+import { ConfirmModal } from './ConfirmModal';
 
 interface NavItem {
   path: string;
@@ -52,6 +53,7 @@ interface AppLayoutProps {
 
 export function AppLayout({ user, onLogout, children }: AppLayoutProps) {
   const location = useLocation();
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const visibleItems = NAV_ITEMS.filter((item) => item.roles.includes(user.role));
 
   // Match nested routes too (e.g. /rfqs/123 -> "RFQs")
@@ -75,7 +77,7 @@ export function AppLayout({ user, onLogout, children }: AppLayoutProps) {
   }
 
   return (
-    <div className="drawer lg:drawer-open min-h-screen bg-base-200">
+    <div className="drawer lg:drawer-open min-h-screen bg-slate-50">
       <input id="app-drawer" type="checkbox" className="drawer-toggle" />
 
       {/* Main content area */}
@@ -95,7 +97,7 @@ export function AppLayout({ user, onLogout, children }: AppLayoutProps) {
           </div>
         </header>
 
-        <main className="flex-1 p-4 lg:p-6 max-w-6xl w-full mx-auto">
+        <main className="flex-1 p-4 lg:p-6 w-full">
           {children}
         </main>
       </div>
@@ -154,7 +156,7 @@ export function AppLayout({ user, onLogout, children }: AppLayoutProps) {
             <button
               type="button"
               className="btn btn-ghost btn-sm w-full justify-start gap-2 mt-1 text-base-content/80"
-              onClick={onLogout}
+              onClick={() => setLogoutConfirmOpen(true)}
             >
               <LogOut className="w-4 h-4 shrink-0" />
               <span>Logout</span>
@@ -162,6 +164,19 @@ export function AppLayout({ user, onLogout, children }: AppLayoutProps) {
           </div>
         </div>
       </aside>
+
+      <ConfirmModal
+        open={logoutConfirmOpen}
+        title="Log out?"
+        message="You will need to sign in again to access the portal."
+        confirmLabel="Logout"
+        confirmClass="btn-error"
+        onConfirm={() => {
+          setLogoutConfirmOpen(false);
+          onLogout();
+        }}
+        onCancel={() => setLogoutConfirmOpen(false)}
+      />
     </div>
   );
 }

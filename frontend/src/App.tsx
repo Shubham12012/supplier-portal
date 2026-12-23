@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import { AppLayout } from './components/AppLayout';
+import { AuditLogsPage } from './pages/AuditLogsPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { LoginPage } from './pages/LoginPage';
+import { SuppliersPage } from './pages/SuppliersPage';
 import { AuthSession } from './types';
 
 const STORAGE_KEY = 'supplier_portal_session';
@@ -62,7 +64,7 @@ export function App() {
           path="/suppliers"
           element={
             role === 'buyer' || role === 'manager' ? (
-              <PlaceholderCard text="Suppliers page coming next." />
+              <SuppliersPage session={session} />
             ) : (
               <Navigate to="/dashboard" replace />
             )
@@ -72,7 +74,7 @@ export function App() {
           path="/audit-logs"
           element={
             role === 'manager' ? (
-              <PlaceholderCard text="Audit Logs page coming next." />
+              <AuditLogsPage session={session} />
             ) : (
               <Navigate to="/dashboard" replace />
             )

@@ -53,7 +53,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
   }
 
   return (
-    <main className="min-h-screen bg-base-200 flex items-center justify-center p-4">
+    <main className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
       <div className="card bg-base-100 shadow-sm border border-base-300 w-full max-w-md">
         <div className="card-body gap-4">
           <div>
