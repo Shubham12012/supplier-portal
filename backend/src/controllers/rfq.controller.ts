@@ -55,7 +55,7 @@ function sanitizeForSupplier(rfqDoc: Record<string, unknown>, supplierId: string
   return { ...rfqDoc, bidList: onlySelf };
 }
 
-// GET /api/rfqs
+// GET /api/rfqs?page=1&limit=10
 export async function listRfqs(req: Request, res: Response): Promise<void> {
   try {
     const user = req.user!;
@@ -64,18 +64,27 @@ export async function listRfqs(req: Request, res: Response): Promise<void> {
         ? { bidList: user.supplierId, status: { $in: ['sent', 'closed'] } }
         : {};
 
-    const rfqs = await Rfq.find(filter)
-      .populate('partId', 'partNumber name description modelUrl')
-      .populate('bidList', 'name country state code')
-      .sort({ createdAt: -1 })
-      .lean();
+    const page = Math.max(1, Number(req.query.page) || 1);
+    const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 10));
+    const skip = (page - 1) * limit;
+
+    const [rfqs, total] = await Promise.all([
+      Rfq.find(filter)
+        .populate('partId', 'partNumber name description modelUrl')
+        .populate('bidList', 'name country state code')
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+      Rfq.countDocuments(filter),
+    ]);
 
     const result =
       user.role === 'supplier'
         ? rfqs.map((rfq) => sanitizeForSupplier(rfq as Record<string, unknown>, user.supplierId!))
         : rfqs;
 
-    res.json({ rfqs: result });
+    res.json({ rfqs: result, total, page, limit });
   } catch (err) {
     console.error('listRfqs error:', err);
     res.status(500).json({ error: 'Internal server error' });

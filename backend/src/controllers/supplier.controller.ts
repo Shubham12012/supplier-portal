@@ -26,6 +26,16 @@ export async function listSuppliers(req: Request, res: Response): Promise<void> 
     const filter: Record<string, unknown> =
       user.role === 'supplier' ? { _id: user.supplierId } : {};
 
+    if (typeof req.query.states === 'string' && req.query.states.trim()) {
+      const requested = req.query.states
+        .split(',')
+        .map((s) => s.trim())
+        .filter((s): s is SupplierState => s in ALLOWED_TRANSITIONS);
+      if (requested.length > 0) {
+        filter.state = { $in: requested };
+      }
+    }
+
     if (typeof req.query.search === 'string' && req.query.search.trim()) {
       const escaped = req.query.search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const regex = new RegExp(escaped, 'i');

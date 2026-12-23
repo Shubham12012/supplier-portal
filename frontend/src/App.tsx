@@ -4,6 +4,8 @@ import { AppLayout } from './components/AppLayout';
 import { AuditLogsPage } from './pages/AuditLogsPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { LoginPage } from './pages/LoginPage';
+import { RfqDetailPage } from './pages/RfqDetailPage';
+import { RfqsPage } from './pages/RfqsPage';
 import { SuppliersPage } from './pages/SuppliersPage';
 import { AuthSession } from './types';
 
@@ -16,16 +18,6 @@ function loadSession(): AuthSession | null {
   } catch {
     return null;
   }
-}
-
-function PlaceholderCard({ text }: { text: string }) {
-  return (
-    <div className="card bg-base-100 border border-base-300 shadow-sm">
-      <div className="card-body">
-        <p className="text-sm text-base-content/70">{text}</p>
-      </div>
-    </div>
-  );
 }
 
 export function App() {
@@ -59,7 +51,8 @@ export function App() {
     <AppLayout user={session.user} onLogout={handleLogout}>
       <Routes>
         <Route path="/dashboard" element={<DashboardPage user={session.user} />} />
-        <Route path="/rfqs" element={<PlaceholderCard text="RFQs page coming next." />} />
+        <Route path="/rfqs" element={<RfqsPage session={session} />} />
+        <Route path="/rfqs/:id" element={<RfqDetailPage session={session} />} />
         <Route
           path="/suppliers"
           element={
