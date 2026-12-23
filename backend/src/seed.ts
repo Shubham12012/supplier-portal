@@ -2,6 +2,7 @@ import bcrypt from 'bcryptjs';
 import dotenv from 'dotenv';
 import mongoose from 'mongoose';
 import { connectDB } from './_config/db.js';
+import { Part } from './models/Part.js';
 import { Supplier, SupplierState } from './models/Supplier.js';
 import { User } from './models/User.js';
 
@@ -110,6 +111,21 @@ async function seed(): Promise<void> {
     );
     console.log(`Seeded (or already exists): ${item.userEmail} (supplier - ${item.state})`);
   }
+
+  // 3. One seeded part (real glTF model file will be added in C3)
+  const part = {
+    partNumber: 'BRK-2040-REV-A',
+    name: 'Front Brake Caliper Housing',
+    description: 'Cast aluminum brake caliper assembly for the RFQ demo.',
+    modelUrl: '/models/part.glb',
+  };
+
+  await Part.updateOne(
+    { partNumber: part.partNumber },
+    { $setOnInsert: part },
+    { upsert: true },
+  );
+  console.log(`Seeded (or already exists): ${part.partNumber}`);
 
   await mongoose.disconnect();
   console.log('Seed complete');
