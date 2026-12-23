@@ -19,7 +19,7 @@ const supplierSchema = new Schema<ISupplier>(
       default: 'Candidate',
       required: true,
     },
-    code: { type: String, trim: true },
+    code: { type: String, trim: true, unique: true, sparse: true },
   },
   { timestamps: true },
 );
