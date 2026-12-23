@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import { BidListPicker, PickableSupplier } from '../components/BidListPicker';
+import { SummaryCards } from '../components/SummaryCards';
 import { AuthSession } from '../types';
 
 export type RfqStatus = 'draft' | 'approved' | 'sent' | 'closed';
@@ -31,6 +32,22 @@ interface RfqSummary {
   createdAt: string;
 }
 
+interface RfqSummaryCounts {
+  total: number;
+  draft: number;
+  approved: number;
+  sent: number;
+  closed: number;
+}
+
+const EMPTY_SUMMARY: RfqSummaryCounts = {
+  total: 0,
+  draft: 0,
+  approved: 0,
+  sent: 0,
+  closed: 0,
+};
+
 const PAGE_LIMIT = 10;
 
 const STATUS_BADGE: Record<RfqStatus, string> = {
@@ -52,6 +69,7 @@ interface RfqsPageProps {
 export function RfqsPage({ session }: RfqsPageProps) {
   const navigate = useNavigate();
   const [rfqs, setRfqs] = useState<RfqSummary[]>([]);
+  const [summary, setSummary] = useState<RfqSummaryCounts>(EMPTY_SUMMARY);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
@@ -94,6 +112,9 @@ export function RfqsPage({ session }: RfqsPageProps) {
         }
         setRfqs(data.rfqs);
         setTotal(data.total);
+        if (data.summary) {
+          setSummary(data.summary);
+        }
       } catch {
         setError('Cannot reach the server');
       } finally {
@@ -177,6 +198,24 @@ export function RfqsPage({ session }: RfqsPageProps) {
           <span>{error}</span>
         </div>
       )}
+
+      <SummaryCards
+        items={
+          isSupplier
+            ? [
+                { label: 'Invited', value: summary.total },
+                { label: 'Open (Sent)', value: summary.sent, dotClass: 'bg-primary' },
+                { label: 'Closed', value: summary.closed, dotClass: 'bg-slate-400' },
+              ]
+            : [
+                { label: 'Total', value: summary.total },
+                { label: 'Draft', value: summary.draft, dotClass: 'bg-slate-400' },
+                { label: 'Approved', value: summary.approved, dotClass: 'bg-info' },
+                { label: 'Sent', value: summary.sent, dotClass: 'bg-primary' },
+                { label: 'Closed', value: summary.closed, dotClass: 'bg-neutral' },
+              ]
+        }
+      />
 
       {/* RFQs card */}
       <div className="card bg-base-100 border border-base-300 shadow-sm overflow-hidden">

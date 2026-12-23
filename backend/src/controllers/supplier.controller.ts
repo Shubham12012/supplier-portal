@@ -23,8 +23,9 @@ export function isValidTransition(from: SupplierState, to: SupplierState): boole
 export async function listSuppliers(req: Request, res: Response): Promise<void> {
   try {
     const user = req.user!;
-    const filter: Record<string, unknown> =
-      user.role === 'supplier' ? { _id: user.supplierId } : {};
+    const baseFilter: Record<string, unknown> =
+      user.role === 'supplier' ? { _id: new Types.ObjectId(user.supplierId) } : {};
+    const filter: Record<string, unknown> = { ...baseFilter };
 
     if (typeof req.query.states === 'string' && req.query.states.trim()) {
       const requested = req.query.states
@@ -46,12 +47,22 @@ export async function listSuppliers(req: Request, res: Response): Promise<void> 
     const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 10));
     const skip = (page - 1) * limit;
 
-    const [suppliers, total] = await Promise.all([
+    const [suppliers, total, stateCounts] = await Promise.all([
       Supplier.find(filter).sort({ name: 1 }).skip(skip).limit(limit),
       Supplier.countDocuments(filter),
+      Supplier.aggregate<{ _id: SupplierState; count: number }>([
+        { $match: baseFilter },
+        { $group: { _id: '$state', count: { $sum: 1 } } },
+      ]),
     ]);
 
-    res.json({ suppliers, total, page, limit });
+    const summary = { total: 0, Candidate: 0, Approved: 0, Active: 0, Blocked: 0 };
+    for (const row of stateCounts) {
+      summary[row._id] = row.count;
+      summary.total += row.count;
+    }
+
+    res.json({ suppliers, total, page, limit, summary });
   } catch (err) {
     console.error('listSuppliers error:', err);
     res.status(500).json({ error: 'Internal server error' });

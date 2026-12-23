@@ -61,14 +61,17 @@ export async function listRfqs(req: Request, res: Response): Promise<void> {
     const user = req.user!;
     const filter =
       user.role === 'supplier'
-        ? { bidList: user.supplierId, status: { $in: ['sent', 'closed'] } }
+        ? {
+            bidList: new Types.ObjectId(user.supplierId),
+            status: { $in: ['sent', 'closed'] },
+          }
         : {};
 
     const page = Math.max(1, Number(req.query.page) || 1);
     const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 10));
     const skip = (page - 1) * limit;
 
-    const [rfqs, total] = await Promise.all([
+    const [rfqs, total, statusCounts] = await Promise.all([
       Rfq.find(filter)
         .populate('partId', 'partNumber name description modelUrl')
         .populate('bidList', 'name country state code')
@@ -77,14 +80,24 @@ export async function listRfqs(req: Request, res: Response): Promise<void> {
         .limit(limit)
         .lean(),
       Rfq.countDocuments(filter),
+      Rfq.aggregate<{ _id: 'draft' | 'approved' | 'sent' | 'closed'; count: number }>([
+        { $match: filter },
+        { $group: { _id: '$status', count: { $sum: 1 } } },
+      ]),
     ]);
+
+    const summary = { total: 0, draft: 0, approved: 0, sent: 0, closed: 0 };
+    for (const row of statusCounts) {
+      summary[row._id] = row.count;
+      summary.total += row.count;
+    }
 
     const result =
       user.role === 'supplier'
         ? rfqs.map((rfq) => sanitizeForSupplier(rfq as Record<string, unknown>, user.supplierId!))
         : rfqs;
 
-    res.json({ rfqs: result, total, page, limit });
+    res.json({ rfqs: result, total, page, limit, summary });
   } catch (err) {
     console.error('listRfqs error:', err);
     res.status(500).json({ error: 'Internal server error' });

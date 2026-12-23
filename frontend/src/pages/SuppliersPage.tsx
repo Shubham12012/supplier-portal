@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Search } from 'lucide-react';
 import { ConfirmModal } from '../components/ConfirmModal';
+import { SummaryCards } from '../components/SummaryCards';
 import { AuthSession } from '../types';
 
 type SupplierState = 'Candidate' | 'Approved' | 'Active' | 'Blocked';
@@ -24,6 +25,22 @@ interface PendingAction {
   supplier: Supplier;
   action: StateAction;
 }
+
+interface SupplierSummaryCounts {
+  total: number;
+  Candidate: number;
+  Approved: number;
+  Active: number;
+  Blocked: number;
+}
+
+const EMPTY_SUMMARY: SupplierSummaryCounts = {
+  total: 0,
+  Candidate: 0,
+  Approved: 0,
+  Active: 0,
+  Blocked: 0,
+};
 
 const PAGE_LIMIT = 10;
 
@@ -57,6 +74,7 @@ interface SuppliersPageProps {
 
 export function SuppliersPage({ session }: SuppliersPageProps) {
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
+  const [summary, setSummary] = useState<SupplierSummaryCounts>(EMPTY_SUMMARY);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [searchInput, setSearchInput] = useState('');
@@ -103,6 +121,9 @@ export function SuppliersPage({ session }: SuppliersPageProps) {
         }
         setSuppliers(data.suppliers);
         setTotal(data.total);
+        if (data.summary) {
+          setSummary(data.summary);
+        }
       } catch {
         setError('Cannot reach the server');
       } finally {
@@ -140,6 +161,11 @@ export function SuppliersPage({ session }: SuppliersPageProps) {
       setSuppliers((prev) =>
         prev.map((s) => (s._id === supplier._id ? data.supplier : s)),
       );
+      setSummary((prev) => ({
+        ...prev,
+        [supplier.state]: Math.max(0, prev[supplier.state] - 1),
+        [action.toState]: prev[action.toState] + 1,
+      }));
     } catch {
       setError('Cannot reach the server');
     } finally {
@@ -154,6 +180,16 @@ export function SuppliersPage({ session }: SuppliersPageProps) {
           <span>{error}</span>
         </div>
       )}
+
+      <SummaryCards
+        items={[
+          { label: 'Total', value: summary.total },
+          { label: 'Candidate', value: summary.Candidate, dotClass: 'bg-slate-400' },
+          { label: 'Approved', value: summary.Approved, dotClass: 'bg-info' },
+          { label: 'Active', value: summary.Active, dotClass: 'bg-success' },
+          { label: 'Blocked', value: summary.Blocked, dotClass: 'bg-error' },
+        ]}
+      />
 
       {/* Search bar */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
