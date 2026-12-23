@@ -1,4 +1,7 @@
 import { useState } from 'react';
+import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
+import { AppLayout } from './components/AppLayout';
+import { DashboardPage } from './pages/DashboardPage';
 import { LoginPage } from './pages/LoginPage';
 import { AuthSession } from './types';
 
@@ -13,50 +16,70 @@ function loadSession(): AuthSession | null {
   }
 }
 
+function PlaceholderCard({ text }: { text: string }) {
+  return (
+    <div className="card bg-base-100 border border-base-300 shadow-sm">
+      <div className="card-body">
+        <p className="text-sm text-base-content/70">{text}</p>
+      </div>
+    </div>
+  );
+}
+
 export function App() {
   const [session, setSession] = useState<AuthSession | null>(loadSession);
+  const navigate = useNavigate();
 
   function handleLogin(nextSession: AuthSession) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(nextSession));
     setSession(nextSession);
+    navigate('/dashboard', { replace: true });
   }
 
   function handleLogout() {
     localStorage.removeItem(STORAGE_KEY);
     setSession(null);
+    navigate('/login', { replace: true });
   }
 
   if (!session) {
-    return <LoginPage onLogin={handleLogin} />;
+    return (
+      <Routes>
+        <Route path="/login" element={<LoginPage onLogin={handleLogin} />} />
+        <Route path="*" element={<Navigate to="/login" replace />} />
+      </Routes>
+    );
   }
 
-  return (
-    <div className="min-h-screen bg-base-200">
-      <header className="navbar bg-base-100 border-b border-base-300 px-6">
-        <div className="flex-1">
-          <span className="text-lg font-semibold">Supplier Portal</span>
-        </div>
-        <div className="flex items-center gap-3">
-          <span className="text-sm">{session.user.name}</span>
-          <span className="badge badge-primary badge-outline capitalize">
-            {session.user.role}
-          </span>
-          <button className="btn btn-sm btn-ghost" onClick={handleLogout}>
-            Logout
-          </button>
-        </div>
-      </header>
+  const { role } = session.user;
 
-      <main className="max-w-5xl mx-auto p-6">
-        <div className="card bg-base-100 border border-base-300 shadow-sm">
-          <div className="card-body">
-            <h1 className="card-title">Welcome, {session.user.name}</h1>
-            <p className="text-sm text-base-content/70">
-              Signed in as <strong>{session.user.email}</strong> ({session.user.role}).
-            </p>
-          </div>
-        </div>
-      </main>
-    </div>
+  return (
+    <AppLayout user={session.user} onLogout={handleLogout}>
+      <Routes>
+        <Route path="/dashboard" element={<DashboardPage user={session.user} />} />
+        <Route path="/rfqs" element={<PlaceholderCard text="RFQs page coming next." />} />
+        <Route
+          path="/suppliers"
+          element={
+            role === 'buyer' || role === 'manager' ? (
+              <PlaceholderCard text="Suppliers page coming next." />
+            ) : (
+              <Navigate to="/dashboard" replace />
+            )
+          }
+        />
+        <Route
+          path="/audit-logs"
+          element={
+            role === 'manager' ? (
+              <PlaceholderCard text="Audit Logs page coming next." />
+            ) : (
+              <Navigate to="/dashboard" replace />
+            )
+          }
+        />
+        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+      </Routes>
+    </AppLayout>
   );
 }
