@@ -5,6 +5,7 @@ import { AppLayout } from './components/AppLayout';
 import { AuditLogsPage } from './pages/AuditLogsPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { LoginPage } from './pages/LoginPage';
+import { PartsPage } from './pages/PartsPage';
 import { RfqDetailPage } from './pages/RfqDetailPage';
 import { RfqsPage } from './pages/RfqsPage';
 import { SuppliersPage } from './pages/SuppliersPage';
@@ -78,6 +79,16 @@ export function App() {
           element={
             role === 'buyer' || role === 'manager' ? (
               <SuppliersPage session={session} />
+            ) : (
+              <Navigate to="/dashboard" replace />
+            )
+          }
+        />
+        <Route
+          path="/parts"
+          element={
+            role === 'buyer' || role === 'manager' ? (
+              <PartsPage session={session} />
             ) : (
               <Navigate to="/dashboard" replace />
             )

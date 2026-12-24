@@ -4,7 +4,7 @@ import { ArrowLeft } from 'lucide-react';
 import { apiFetch } from '../api';
 import { BidListPicker, PickableSupplier } from '../components/BidListPicker';
 import { ConfirmModal } from '../components/ConfirmModal';
-import { PartViewer3D } from '../components/PartViewer3D';
+import { LazyPartViewer } from '../components/LazyPartViewer';
 import { RfqQuotesSection } from '../components/RfqQuotesSection';
 import { AuthSession } from '../types';
 import { RfqStatus } from './RfqsPage';
@@ -284,13 +284,14 @@ export function RfqDetailPage({ session }: RfqDetailPageProps) {
         </div>
       </div>
 
-      {/* 3D Part Viewer with isolated surface-pinned comment threads */}
-      <PartViewer3D
+      {/* 3D Part Viewer (lazy-loaded on click) with isolated surface-pinned comment threads */}
+      <LazyPartViewer
         modelUrl={rfq.partId.modelUrl}
         partLabel={`${rfq.partId.partNumber} — ${rfq.partId.name}`}
         session={session}
         rfqId={rfq._id}
         suppliers={rfq.bidList.map((s) => ({ _id: s._id, name: s.name }))}
+        buttonLabel="Open 3D Viewer & Pins"
       />
 
       {/* Bid list card (hidden competitors for suppliers) */}

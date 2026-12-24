@@ -1,6 +1,7 @@
 import { ReactNode, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import {
+  Box,
   Building2,
   ClipboardList,
   FileText,
@@ -35,6 +36,12 @@ const NAV_ITEMS: NavItem[] = [
     path: '/suppliers',
     label: 'Suppliers',
     icon: <Building2 className="w-4 h-4 shrink-0" />,
+    roles: ['buyer', 'manager'],
+  },
+  {
+    path: '/parts',
+    label: 'Parts',
+    icon: <Box className="w-4 h-4 shrink-0" />,
     roles: ['buyer', 'manager'],
   },
   {
