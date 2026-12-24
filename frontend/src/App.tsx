@@ -71,7 +71,7 @@ export function App() {
   return (
     <AppLayout user={session.user} token={session.token} onLogout={handleLogout}>
       <Routes>
-        <Route path="/dashboard" element={<DashboardPage user={session.user} />} />
+        <Route path="/dashboard" element={<DashboardPage session={session} />} />
         <Route path="/rfqs" element={<RfqsPage session={session} />} />
         <Route path="/rfqs/:id" element={<RfqDetailPage session={session} />} />
         <Route
