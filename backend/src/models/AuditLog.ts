@@ -3,9 +3,11 @@ import { UserRole } from './User.js';
 
 export type AuditEntityType = 'supplier' | 'rfq' | 'quote' | 'award';
 
+export type AuditActorRole = UserRole | 'system';
+
 export interface IAuditLog {
-  actorId: Types.ObjectId;
-  actorRole: UserRole;
+  actorId?: Types.ObjectId;
+  actorRole: AuditActorRole;
   action: string;
   entityType: AuditEntityType;
   entityId: Types.ObjectId;
@@ -17,8 +19,12 @@ export interface IAuditLog {
 // Append-only: code only ever calls AuditLog.create() — never update or delete.
 const auditLogSchema = new Schema<IAuditLog>(
   {
-    actorId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
-    actorRole: { type: String, enum: ['buyer', 'manager', 'supplier'], required: true },
+    actorId: { type: Schema.Types.ObjectId, ref: 'User' },
+    actorRole: {
+      type: String,
+      enum: ['buyer', 'manager', 'supplier', 'system'],
+      required: true,
+    },
     action: { type: String, required: true },
     entityType: {
       type: String,
