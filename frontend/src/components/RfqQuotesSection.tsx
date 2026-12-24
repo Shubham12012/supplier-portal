@@ -5,13 +5,16 @@ import {
   Download,
   Edit2,
   Eye,
+  Lock,
   MessageSquare,
+  Plus,
   Upload,
   X,
 } from 'lucide-react';
 import { apiFetch } from '../api';
 import { AuthSession } from '../types';
 import { RfqStatus } from '../pages/RfqsPage';
+import { ShortlistItem } from './RfqAwardSection';
 
 interface QuoteField {
   value: number | string | null;
@@ -175,10 +178,22 @@ interface RfqQuotesSectionProps {
   session: AuthSession;
   rfqId: string;
   rfqStatus: RfqStatus;
+  shortlist?: ShortlistItem[];
+  canShortlist?: boolean;
+  onToggleShortlist?: (item: ShortlistItem) => void;
 }
 
-export function RfqQuotesSection({ session, rfqId, rfqStatus }: RfqQuotesSectionProps) {
+export function RfqQuotesSection({
+  session,
+  rfqId,
+  rfqStatus,
+  shortlist = [],
+  canShortlist = false,
+  onToggleShortlist,
+}: RfqQuotesSectionProps) {
   const [quotes, setQuotes] = useState<QuoteRecord[]>([]);
+  const [canUpload, setCanUpload] = useState(true);
+  const [uploadLockReason, setUploadLockReason] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -218,6 +233,10 @@ export function RfqQuotesSection({ session, rfqId, rfqStatus }: RfqQuotesSection
         return;
       }
       setQuotes(data.quotes);
+      if (typeof data.canUpload === 'boolean') {
+        setCanUpload(data.canUpload);
+      }
+      setUploadLockReason(data.uploadLockReason ?? null);
     } catch {
       setError('Cannot reach the server');
     } finally {
@@ -452,7 +471,7 @@ export function RfqQuotesSection({ session, rfqId, rfqStatus }: RfqQuotesSection
                   <span>Download Template</span>
                 </button>
 
-                {rfqStatus === 'sent' ? (
+                {rfqStatus === 'sent' && canUpload ? (
                   <label className="btn btn-primary btn-sm gap-1.5">
                     <Upload className="w-4 h-4" />
                     <span>Select .xlsx</span>
@@ -465,12 +484,20 @@ export function RfqQuotesSection({ session, rfqId, rfqStatus }: RfqQuotesSection
                     />
                   </label>
                 ) : (
-                  <span className="badge badge-neutral badge-sm">
-                    Submissions closed ({rfqStatus})
+                  <span className="badge badge-neutral badge-sm gap-1">
+                    <Lock className="w-3 h-3" />
+                    <span>Uploads locked</span>
                   </span>
                 )}
               </div>
             </div>
+
+            {!canUpload && uploadLockReason && (
+              <div className="rounded-lg border border-base-300 bg-slate-50 px-3 py-2 text-xs text-slate-600 flex items-center gap-2">
+                <Lock className="w-3.5 h-3.5 shrink-0 text-slate-500" />
+                <span>{uploadLockReason}</span>
+              </div>
+            )}
 
             {/* Stage selected file for explicit confirmation before creating a new version */}
             {selectedFile && (
@@ -580,8 +607,57 @@ export function RfqQuotesSection({ session, rfqId, rfqStatus }: RfqQuotesSection
                               </button>
                             )}
 
-                            {isFirstColForQuote && (
-                              <div className="flex items-center gap-2 pt-0.5">
+                            <div className="flex flex-wrap items-center gap-1 pt-0.5">
+                              {isBuyer &&
+                                canShortlist &&
+                                quote.processingStatus === 'completed' &&
+                                row &&
+                                onToggleShortlist && (() => {
+                                  const isShortlisted = shortlist.some(
+                                    (s) =>
+                                      s.quoteId === quote._id && s.rowIndex === row.rowIndex,
+                                  );
+                                  return (
+                                    <button
+                                      type="button"
+                                      className={`btn btn-xs gap-1 px-1.5 font-normal ${
+                                        isShortlisted
+                                          ? 'btn-success btn-outline'
+                                          : 'btn-primary btn-outline'
+                                      }`}
+                                      onClick={() =>
+                                        onToggleShortlist({
+                                          quoteId: quote._id,
+                                          supplierId: quote.supplierId._id,
+                                          supplierName: quote.supplierId.name,
+                                          rowIndex: row.rowIndex,
+                                          partNumber: row.partNumber,
+                                          totalUnitPrice:
+                                            row.fields?.total_unit_price?.value ?? null,
+                                          currency:
+                                            row.fields?.currency?.value != null
+                                              ? String(row.fields.currency.value)
+                                              : null,
+                                          version: quote.version,
+                                        })
+                                      }
+                                    >
+                                      {isShortlisted ? (
+                                        <>
+                                          <Check className="w-3 h-3" />
+                                          <span>Shortlisted</span>
+                                        </>
+                                      ) : (
+                                        <>
+                                          <Plus className="w-3 h-3" />
+                                          <span>Shortlist</span>
+                                        </>
+                                      )}
+                                    </button>
+                                  );
+                                })()}
+
+                              {isFirstColForQuote && (
                                 <button
                                   type="button"
                                   className="btn btn-xs btn-ghost gap-1 px-1.5 font-normal"
@@ -595,18 +671,19 @@ export function RfqQuotesSection({ session, rfqId, rfqStatus }: RfqQuotesSection
                                   <Download className="w-3 h-3" />
                                   <span>Download</span>
                                 </button>
-                                {isBuyer && (
-                                  <button
-                                    type="button"
-                                    className="btn btn-xs btn-ghost gap-1 px-1.5 font-normal text-primary"
-                                    onClick={() => openRevisionModal(quote)}
-                                  >
-                                    <MessageSquare className="w-3 h-3" />
-                                    <span>Request Revision</span>
-                                  </button>
-                                )}
-                              </div>
-                            )}
+                              )}
+
+                              {isFirstColForQuote && isBuyer && (
+                                <button
+                                  type="button"
+                                  className="btn btn-xs btn-ghost gap-1 px-1.5 font-normal text-primary"
+                                  onClick={() => openRevisionModal(quote)}
+                                >
+                                  <MessageSquare className="w-3 h-3" />
+                                  <span>Request Revision</span>
+                                </button>
+                              )}
+                            </div>
                           </div>
                         </th>
                       );

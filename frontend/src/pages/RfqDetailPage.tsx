@@ -5,6 +5,11 @@ import { apiFetch } from '../api';
 import { BidListPicker, PickableSupplier } from '../components/BidListPicker';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { LazyPartViewer } from '../components/LazyPartViewer';
+import {
+  AwardRecord,
+  RfqAwardSection,
+  ShortlistItem,
+} from '../components/RfqAwardSection';
 import { RfqQuotesSection } from '../components/RfqQuotesSection';
 import { AuthSession } from '../types';
 import { RfqStatus } from './RfqsPage';
@@ -66,6 +71,8 @@ export function RfqDetailPage({ session }: RfqDetailPageProps) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [confirmAction, setConfirmAction] = useState<'approve' | 'send' | null>(null);
+  const [award, setAward] = useState<AwardRecord | null>(null);
+  const [shortlist, setShortlist] = useState<ShortlistItem[]>([]);
 
   const { role } = session.user;
   const isBuyer = role === 'buyer';
@@ -95,9 +102,39 @@ export function RfqDetailPage({ session }: RfqDetailPageProps) {
     }
   }
 
+  async function fetchAward() {
+    if (!id) return;
+    try {
+      const res = await apiFetch(`/api/rfqs/${id}/award`, {
+        headers: { Authorization: `Bearer ${session.token}` },
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setAward(data.award ?? null);
+      }
+    } catch {
+      // Non-blocking
+    }
+  }
+
   useEffect(() => {
     fetchRfq();
+    fetchAward();
   }, [id, session.token]);
+
+  function handleToggleShortlist(item: ShortlistItem) {
+    setShortlist((prev) => {
+      const exists = prev.some(
+        (s) => s.quoteId === item.quoteId && s.rowIndex === item.rowIndex,
+      );
+      if (exists) {
+        return prev.filter(
+          (s) => !(s.quoteId === item.quoteId && s.rowIndex === item.rowIndex),
+        );
+      }
+      return [...prev, item];
+    });
+  }
 
   // Load suppliers so the buyer can edit the bid list while in draft
   useEffect(() => {
@@ -362,7 +399,33 @@ export function RfqDetailPage({ session }: RfqDetailPageProps) {
 
       {/* Quotes section (supplier upload + versions; buyer side-by-side comparison grid) */}
       {(rfq.status === 'sent' || rfq.status === 'closed') && (
-        <RfqQuotesSection session={session} rfqId={rfq._id} rfqStatus={rfq.status} />
+        <>
+          <RfqAwardSection
+            session={session}
+            rfqId={rfq._id}
+            award={award}
+            shortlist={shortlist}
+            onRemoveShortlist={(quoteId, rowIndex) =>
+              setShortlist((prev) =>
+                prev.filter((s) => !(s.quoteId === quoteId && s.rowIndex === rowIndex)),
+              )
+            }
+            onClearShortlist={() => setShortlist([])}
+            onAwardChanged={() => {
+              fetchAward();
+              fetchRfq();
+            }}
+          />
+
+          <RfqQuotesSection
+            session={session}
+            rfqId={rfq._id}
+            rfqStatus={rfq.status}
+            shortlist={shortlist}
+            canShortlist={!award || award.status === 'rejected'}
+            onToggleShortlist={handleToggleShortlist}
+          />
+        </>
       )}
 
       <ConfirmModal

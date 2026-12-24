@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { AuthUser, UserRole } from '../types';
 import { ConfirmModal } from './ConfirmModal';
+import { SimulatedClockWidget } from './SimulatedClockWidget';
 
 interface NavItem {
   path: string;
@@ -54,11 +55,12 @@ const NAV_ITEMS: NavItem[] = [
 
 interface AppLayoutProps {
   user: AuthUser;
+  token: string;
   onLogout: () => void;
   children: ReactNode;
 }
 
-export function AppLayout({ user, onLogout, children }: AppLayoutProps) {
+export function AppLayout({ user, token, onLogout, children }: AppLayoutProps) {
   const location = useLocation();
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const visibleItems = NAV_ITEMS.filter((item) => item.roles.includes(user.role));
@@ -144,6 +146,11 @@ export function AppLayout({ user, onLogout, children }: AppLayoutProps) {
               ))}
             </ul>
           </nav>
+
+          {/* Simulated clock helper (buyer & manager only) */}
+          {(user.role === 'buyer' || user.role === 'manager') && (
+            <SimulatedClockWidget token={token} />
+          )}
 
           {/* Signed-in user + Logout pinned at bottom */}
           <div className="p-3 border-t border-base-300">

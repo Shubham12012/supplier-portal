@@ -5,6 +5,7 @@ import { Types } from 'mongoose';
 import { now } from '../_config/clock.js';
 import { canAccessSupplier } from '../_middlewares/auth.middleware.js';
 import { AuditLog } from '../models/AuditLog.js';
+import { Award } from '../models/Award.js';
 import { IQuoteField, IQuoteRow, IRevisionItem, Quote } from '../models/Quote.js';
 import { Rfq } from '../models/Rfq.js';
 
@@ -212,8 +213,23 @@ export async function uploadQuote(req: Request, res: Response): Promise<void> {
       return;
     }
 
-    // Keep every revision: next version = highest existing version + 1
+    // Keep every revision, but lock re-uploads while under review or during award.
+    const existingAward = await Award.findOne({ rfqId: rfq._id }).select('status').lean();
+    if (existingAward && (existingAward.status === 'pending' || existingAward.status === 'approved')) {
+      res.status(409).json({
+        error: `Submissions are locked because the award is ${existingAward.status}.`,
+      });
+      return;
+    }
+
     const latest = await Quote.findOne({ rfqId, supplierId }).sort({ version: -1 });
+    if (latest && !latest.revisionRequestedAt) {
+      res.status(409).json({
+        error: `Quote v${latest.version} is already submitted and awaiting buyer review. You can upload a new version once the buyer requests a revision.`,
+      });
+      return;
+    }
+
     const nextVersion = latest ? latest.version + 1 : 1;
 
     // Submit file to Python doc-service for background extraction
@@ -323,7 +339,30 @@ export async function listQuotesForRfq(req: Request, res: Response): Promise<voi
     const result =
       user.role === 'supplier' ? quotes.map((q) => sanitizeQuoteForSupplier(q)) : quotes;
 
-    res.json({ quotes: result });
+    // Tell the supplier UI cleanly whether uploading is currently unlocked.
+    let canUpload = false;
+    let uploadLockReason: string | null = null;
+    if (user.role === 'supplier') {
+      const existingAward = await Award.findOne({ rfqId: rfq._id }).select('status').lean();
+      if (rfq.status === 'closed' || rfq.deadline <= now()) {
+        uploadLockReason = 'This RFQ is closed for submissions.';
+      } else if (rfq.status !== 'sent') {
+        uploadLockReason = 'This RFQ is not open for quotes yet.';
+      } else if (
+        existingAward &&
+        (existingAward.status === 'pending' || existingAward.status === 'approved')
+      ) {
+        uploadLockReason = `Submissions are locked because the award is ${existingAward.status}.`;
+      } else if (quotes.length === 0) {
+        canUpload = true;
+      } else if (quotes[0].revisionRequestedAt) {
+        canUpload = true;
+      } else {
+        uploadLockReason = `Quote v${quotes[0].version} submitted — locked until the buyer requests a revision.`;
+      }
+    }
+
+    res.json({ quotes: result, canUpload, uploadLockReason });
   } catch (err) {
     console.error('listQuotesForRfq error:', err);
     res.status(500).json({ error: 'Internal server error' });

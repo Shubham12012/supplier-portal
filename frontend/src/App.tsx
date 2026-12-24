@@ -69,7 +69,7 @@ export function App() {
   const { role } = session.user;
 
   return (
-    <AppLayout user={session.user} onLogout={handleLogout}>
+    <AppLayout user={session.user} token={session.token} onLogout={handleLogout}>
       <Routes>
         <Route path="/dashboard" element={<DashboardPage user={session.user} />} />
         <Route path="/rfqs" element={<RfqsPage session={session} />} />

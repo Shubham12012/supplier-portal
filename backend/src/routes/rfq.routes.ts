@@ -1,5 +1,11 @@
 import { Router } from 'express';
 import multer from 'multer';
+import {
+  approveAward,
+  getAward,
+  rejectAward,
+  submitAward,
+} from '../controllers/award.controller.js';
 import { createComment, listComments } from '../controllers/comment.controller.js';
 import { listQuotesForRfq, uploadQuote } from '../controllers/quote.controller.js';
 import {
@@ -31,5 +37,9 @@ router.get('/:rfqId/quotes', listQuotesForRfq);
 router.post('/:rfqId/quotes', requireRole('supplier'), upload.single('file'), uploadQuote);
 router.get('/:rfqId/comments', listComments);
 router.post('/:rfqId/comments', createComment);
+router.get('/:rfqId/award', getAward);
+router.post('/:rfqId/award', requireRole('buyer'), submitAward);
+router.post('/:rfqId/award/approve', requireRole('manager'), approveAward);
+router.post('/:rfqId/award/reject', requireRole('manager'), rejectAward);
 
 export default router;
