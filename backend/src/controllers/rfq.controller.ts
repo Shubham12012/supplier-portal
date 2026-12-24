@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { Types } from 'mongoose';
+import { now } from '../_config/clock.js';
 import { notifyRole, notifySupplier } from '../_config/socket.js';
 import { AuditLog } from '../models/AuditLog.js';
 import { Part } from '../models/Part.js';
@@ -185,10 +186,18 @@ export async function createRfq(req: Request, res: Response): Promise<void> {
     }
 
     // Default deadline: 21 days from now (from assessment brief)
-    const defaultDeadline = new Date(Date.now() + 21 * 24 * 60 * 60 * 1000);
+    const defaultDeadline = new Date(now().getTime() + 21 * 24 * 60 * 60 * 1000);
     const parsedDeadline = deadline ? new Date(deadline) : defaultDeadline;
     if (Number.isNaN(parsedDeadline.getTime())) {
       res.status(400).json({ error: 'Invalid deadline date' });
+      return;
+    }
+
+    // Reject deadlines before today so buyers cannot create an already-expired RFQ.
+    const startOfToday = new Date(now());
+    startOfToday.setUTCHours(0, 0, 0, 0);
+    if (parsedDeadline < startOfToday) {
+      res.status(400).json({ error: 'Deadline cannot be in the past' });
       return;
     }
 

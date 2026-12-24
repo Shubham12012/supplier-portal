@@ -58,6 +58,10 @@ const STATUS_BADGE: Record<RfqStatus, string> = {
   closed: 'badge-neutral',
 };
 
+function todayDate(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
 function defaultDeadlineDate(): string {
   const date = new Date(Date.now() + 21 * 24 * 60 * 60 * 1000);
   return date.toISOString().slice(0, 10);
@@ -407,6 +411,7 @@ export function RfqsPage({ session }: RfqsPageProps) {
                   <input
                     type="date"
                     className="input input-bordered input-sm w-full"
+                    min={todayDate()}
                     value={deadline}
                     onChange={(e) => setDeadline(e.target.value)}
                     required
