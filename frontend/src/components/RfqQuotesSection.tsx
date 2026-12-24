@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { apiFetch } from '../api';
+import { connectSocket } from '../socket';
 import { AuthSession } from '../types';
 import { RfqStatus } from '../pages/RfqsPage';
 import { ShortlistItem } from './RfqAwardSection';
@@ -248,7 +249,22 @@ export function RfqQuotesSection({
     fetchQuotes();
   }, [rfqId, session.token]);
 
-  // Poll automatically while any uploaded workbook is still pending/processing.
+  // Live refresh over WebSocket whenever a quote on this RFQ is uploaded, processed, or revised.
+  useEffect(() => {
+    const socket = connectSocket(session.token);
+    function handleQuoteUpdated(payload: { rfqId?: string }) {
+      if (payload?.rfqId === rfqId) {
+        fetchQuotes();
+      }
+    }
+
+    socket.on('quote:updated', handleQuoteUpdated);
+    return () => {
+      socket.off('quote:updated', handleQuoteUpdated);
+    };
+  }, [rfqId, session.token]);
+
+  // Safety fallback poll (3s) only while any uploaded workbook is still in flight.
   useEffect(() => {
     const hasInFlight = quotes.some(
       (q) => q.processingStatus === 'pending' || q.processingStatus === 'processing',
@@ -259,7 +275,7 @@ export function RfqQuotesSection({
 
     const timer = setInterval(() => {
       fetchQuotes();
-    }, 1000);
+    }, 3000);
     return () => clearInterval(timer);
   }, [quotes]);
 

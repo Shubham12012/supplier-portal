@@ -1,4 +1,5 @@
 import { now } from './_config/clock.js';
+import { notifyRole, notifySupplier } from './_config/socket.js';
 import { AuditLog } from './models/AuditLog.js';
 import { Rfq } from './models/Rfq.js';
 
@@ -37,6 +38,19 @@ export async function processRfqDeadlines(): Promise<DeadlineRunResult> {
       before: { reminderSent: false },
       after: { reminderSent: true, deadline: rfq.deadline, simulatedNow: currentTime },
     });
+
+    await notifyRole('buyer', {
+      title: '24h Deadline Reminder',
+      message: `"${rfq.title}" closes within 24 hours.`,
+      link: `/rfqs/${rfq._id.toString()}`,
+    });
+    for (const sid of rfq.bidList) {
+      await notifySupplier(sid, {
+        title: '24h Deadline Reminder',
+        message: `Reminder: "${rfq.title}" closes within 24 hours.`,
+        link: `/rfqs/${rfq._id.toString()}`,
+      });
+    }
   }
 
   // 2. Auto-close RFQs past their deadline
@@ -59,6 +73,24 @@ export async function processRfqDeadlines(): Promise<DeadlineRunResult> {
       before: { status: 'sent' },
       after: { status: 'closed', deadline: rfq.deadline, simulatedNow: currentTime },
     });
+
+    await notifyRole('buyer', {
+      title: 'RFQ Auto-Closed',
+      message: `"${rfq.title}" closed automatically at its deadline.`,
+      link: `/rfqs/${rfq._id.toString()}`,
+    });
+    await notifyRole('manager', {
+      title: 'RFQ Auto-Closed',
+      message: `"${rfq.title}" closed automatically at its deadline.`,
+      link: `/rfqs/${rfq._id.toString()}`,
+    });
+    for (const sid of rfq.bidList) {
+      await notifySupplier(sid, {
+        title: 'RFQ Closed',
+        message: `Submissions for "${rfq.title}" are now closed.`,
+        link: `/rfqs/${rfq._id.toString()}`,
+      });
+    }
   }
 
   return {

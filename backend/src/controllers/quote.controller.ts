@@ -3,6 +3,7 @@ import path from 'node:path';
 import { Request, Response } from 'express';
 import { Types } from 'mongoose';
 import { now } from '../_config/clock.js';
+import { emitQuoteUpdated, notifyRole, notifySupplier } from '../_config/socket.js';
 import { canAccessSupplier } from '../_middlewares/auth.middleware.js';
 import { AuditLog } from '../models/AuditLog.js';
 import { Award } from '../models/Award.js';
@@ -78,7 +79,12 @@ function mapExtractedFields(
 }
 
 // Poll Python doc-service in the background until extraction completes or fails.
-async function pollExtractionJob(quoteId: string, jobId: string): Promise<void> {
+async function pollExtractionJob(
+  quoteId: string,
+  jobId: string,
+  rfqId: string,
+  supplierId: string,
+): Promise<void> {
   const docServiceUrl = getDocServiceUrl();
 
   for (let attempt = 0; attempt < 40; attempt += 1) {
@@ -102,6 +108,7 @@ async function pollExtractionJob(quoteId: string, jobId: string): Promise<void> 
 
       if (job.status === 'processing') {
         await Quote.findByIdAndUpdate(quoteId, { processingStatus: 'processing' });
+        emitQuoteUpdated(rfqId, supplierId);
         continue;
       }
 
@@ -110,6 +117,7 @@ async function pollExtractionJob(quoteId: string, jobId: string): Promise<void> 
           processingStatus: 'failed',
           processingError: job.error || 'Document extraction failed',
         });
+        emitQuoteUpdated(rfqId, supplierId);
         return;
       }
 
@@ -138,6 +146,7 @@ async function pollExtractionJob(quoteId: string, jobId: string): Promise<void> 
           unmappedColumns: job.result.unmapped_columns ?? [],
           flagCount: totalFlags,
         });
+        emitQuoteUpdated(rfqId, supplierId);
         return;
       }
     } catch {
@@ -149,6 +158,7 @@ async function pollExtractionJob(quoteId: string, jobId: string): Promise<void> 
     processingStatus: 'failed',
     processingError: 'Timed out waiting for document service',
   });
+  emitQuoteUpdated(rfqId, supplierId);
 }
 
 // GET /api/quotes/template  (any signed-in user)
@@ -293,8 +303,15 @@ export async function uploadQuote(req: Request, res: Response): Promise<void> {
     });
 
     if (jobId) {
-      void pollExtractionJob(quote._id.toString(), jobId);
+      void pollExtractionJob(quote._id.toString(), jobId, rfq._id.toString(), supplierId);
     }
+
+    emitQuoteUpdated(rfq._id.toString(), supplierId);
+    await notifyRole('buyer', {
+      title: nextVersion === 1 ? 'New Quote Submitted' : `Quote Revised (v${nextVersion})`,
+      message: `A supplier uploaded ${quote.filename} for "${rfq.title}".`,
+      link: `/rfqs/${rfq._id.toString()}`,
+    });
 
     res.status(201).json({ quote: sanitizeQuoteForSupplier(quote) });
   } catch (err) {
@@ -508,6 +525,7 @@ export async function correctQuoteField(req: Request, res: Response): Promise<vo
       },
     });
 
+    emitQuoteUpdated(quote.rfqId.toString(), quote.supplierId.toString());
     res.json({ quote });
   } catch (err) {
     console.error('correctQuoteField error:', err);
@@ -608,6 +626,13 @@ export async function requestRevision(req: Request, res: Response): Promise<void
         fields: cleanItems.map((i) => i.field),
         revisionNote: note || undefined,
       },
+    });
+
+    emitQuoteUpdated(quote.rfqId.toString(), quote.supplierId.toString());
+    await notifySupplier(quote.supplierId, {
+      title: 'Revision Requested',
+      message: `The buyer requested updates on quote v${quote.version}.`,
+      link: `/rfqs/${quote.rfqId.toString()}`,
     });
 
     res.json({ quote });

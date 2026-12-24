@@ -1,10 +1,13 @@
+import http from 'node:http';
 import dotenv from 'dotenv';
 import express from 'express';
 import { connectDB } from './_config/db.js';
+import { initSocket } from './_config/socket.js';
 import { startDeadlineJob } from './deadlineJob.js';
 import auditRoutes from './routes/audit.routes.js';
 import authRoutes from './routes/auth.routes.js';
 import clockRoutes from './routes/clock.routes.js';
+import notificationRoutes from './routes/notification.routes.js';
 import partRoutes from './routes/part.routes.js';
 import quoteRoutes from './routes/quote.routes.js';
 import rfqRoutes from './routes/rfq.routes.js';
@@ -23,12 +26,16 @@ app.use('/api/parts', partRoutes);
 app.use('/api/rfqs', rfqRoutes);
 app.use('/api/quotes', quoteRoutes);
 app.use('/api/clock', clockRoutes);
+app.use('/api/notifications', notificationRoutes);
+
+const server = http.createServer(app);
+initSocket(server);
 
 async function start(): Promise<void> {
   try {
     await connectDB();
     startDeadlineJob();
-    app.listen(port, () => {
+    server.listen(port, () => {
       console.log(`Server running on http://localhost:${port}`);
     });
   } catch (err) {

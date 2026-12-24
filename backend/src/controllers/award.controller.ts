@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { Types } from 'mongoose';
 import { now } from '../_config/clock.js';
+import { notifyRole, notifySupplier } from '../_config/socket.js';
 import { AuditLog } from '../models/AuditLog.js';
 import { Award, IAwardItem } from '../models/Award.js';
 import { Quote } from '../models/Quote.js';
@@ -192,6 +193,12 @@ export async function submitAward(req: Request, res: Response): Promise<void> {
       .populate('submittedBy', 'name')
       .populate('decidedBy', 'name');
 
+    await notifyRole('manager', {
+      title: 'Award Approval Needed',
+      message: `Buyer submitted ${awardItems.length} shortlisted bid(s) for "${rfq.title}".`,
+      link: `/rfqs/${rfq._id.toString()}`,
+    });
+
     res.status(201).json({ award: populated });
   } catch (err) {
     console.error('submitAward error:', err);
@@ -334,6 +341,19 @@ export async function approveAward(req: Request, res: Response): Promise<void> {
       .populate('submittedBy', 'name')
       .populate('decidedBy', 'name');
 
+    await notifyRole('buyer', {
+      title: 'Award Approved',
+      message: `Manager approved the award for "${rfq?.title ?? 'RFQ'}".`,
+      link: `/rfqs/${rfqId}`,
+    });
+    for (const sid of winningSupplierIds) {
+      await notifySupplier(sid, {
+        title: 'Award Won',
+        message: `Congratulations — your bid was awarded on "${rfq?.title ?? 'RFQ'}".`,
+        link: `/rfqs/${rfqId}`,
+      });
+    }
+
     res.json({ award: populated });
   } catch (err) {
     console.error('approveAward error:', err);
@@ -381,6 +401,12 @@ export async function rejectAward(req: Request, res: Response): Promise<void> {
       .populate('items.supplierId', 'name country code state')
       .populate('submittedBy', 'name')
       .populate('decidedBy', 'name');
+
+    await notifyRole('buyer', {
+      title: 'Award Rejected',
+      message: 'Manager rejected the award recommendation. Adjust shortlist and resubmit.',
+      link: `/rfqs/${rfqId}`,
+    });
 
     res.json({ award: populated });
   } catch (err) {

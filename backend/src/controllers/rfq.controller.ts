@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { Types } from 'mongoose';
+import { notifyRole, notifySupplier } from '../_config/socket.js';
 import { AuditLog } from '../models/AuditLog.js';
 import { Part } from '../models/Part.js';
 import { Rfq } from '../models/Rfq.js';
@@ -317,6 +318,12 @@ export async function approveRfq(req: Request, res: Response): Promise<void> {
       after: { status: 'approved', bidList: rfq.bidList.map(String) },
     });
 
+    await notifyRole('buyer', {
+      title: 'RFQ Approved',
+      message: `"${rfq.title}" is approved and ready to send.`,
+      link: `/rfqs/${rfq._id.toString()}`,
+    });
+
     res.json({ rfq });
   } catch (err) {
     console.error('approveRfq error:', err);
@@ -359,6 +366,14 @@ export async function sendRfq(req: Request, res: Response): Promise<void> {
       before: { status: 'approved' },
       after: { status: 'sent', sentAt: rfq.sentAt },
     });
+
+    for (const sid of rfq.bidList) {
+      await notifySupplier(sid, {
+        title: 'New RFQ Invitation',
+        message: `You are invited to quote on "${rfq.title}".`,
+        link: `/rfqs/${rfq._id.toString()}`,
+      });
+    }
 
     res.json({ rfq });
   } catch (err) {

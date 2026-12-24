@@ -1,4 +1,4 @@
-import { ReactNode, useState } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import {
   Box,
@@ -9,8 +9,10 @@ import {
   LogOut,
   Menu,
 } from 'lucide-react';
+import { connectSocket, disconnectSocket } from '../socket';
 import { AuthUser, UserRole } from '../types';
 import { ConfirmModal } from './ConfirmModal';
+import { NotificationBell } from './NotificationBell';
 import { SimulatedClockWidget } from './SimulatedClockWidget';
 
 interface NavItem {
@@ -63,6 +65,13 @@ interface AppLayoutProps {
 export function AppLayout({ user, token, onLogout, children }: AppLayoutProps) {
   const location = useLocation();
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+
+  useEffect(() => {
+    connectSocket(token);
+    return () => {
+      disconnectSocket();
+    };
+  }, [token]);
   const visibleItems = NAV_ITEMS.filter((item) => item.roles.includes(user.role));
 
   // Match nested routes too (e.g. /rfqs/123 -> "RFQs")
@@ -91,7 +100,7 @@ export function AppLayout({ user, token, onLogout, children }: AppLayoutProps) {
 
       {/* Main content area */}
       <div className="drawer-content flex flex-col min-w-0">
-        <header className="navbar bg-base-100 border-b border-base-300 px-4 lg:px-6 min-h-14 sticky top-0 z-10">
+        <header className="navbar bg-base-100 border-b border-base-300 px-4 lg:px-6 min-h-14 sticky top-0 z-10 justify-between">
           <div className="flex items-center gap-2 min-w-0">
             <label
               htmlFor="app-drawer"
@@ -104,6 +113,8 @@ export function AppLayout({ user, token, onLogout, children }: AppLayoutProps) {
               {currentTitle}
             </h1>
           </div>
+
+          <NotificationBell token={token} />
         </header>
 
         <main className="flex-1 p-4 lg:p-6 w-full">
