@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import multer from 'multer';
+import { createComment, listComments } from '../controllers/comment.controller.js';
 import { listQuotesForRfq, uploadQuote } from '../controllers/quote.controller.js';
 import {
   approveRfq,
@@ -28,5 +29,7 @@ router.post('/:id/approve', requireRole('manager'), approveRfq);
 router.post('/:id/send', requireRole('buyer'), sendRfq);
 router.get('/:rfqId/quotes', listQuotesForRfq);
 router.post('/:rfqId/quotes', requireRole('supplier'), upload.single('file'), uploadQuote);
+router.get('/:rfqId/comments', listComments);
+router.post('/:rfqId/comments', createComment);
 
 export default router;

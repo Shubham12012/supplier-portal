@@ -4,6 +4,7 @@ import { ArrowLeft } from 'lucide-react';
 import { apiFetch } from '../api';
 import { BidListPicker, PickableSupplier } from '../components/BidListPicker';
 import { ConfirmModal } from '../components/ConfirmModal';
+import { PartViewer3D } from '../components/PartViewer3D';
 import { RfqQuotesSection } from '../components/RfqQuotesSection';
 import { AuthSession } from '../types';
 import { RfqStatus } from './RfqsPage';
@@ -277,11 +278,20 @@ export function RfqDetailPage({ session }: RfqDetailPageProps) {
             </div>
             <div>
               <p className="text-xs text-base-content/60">3D Model</p>
-              <p className="text-xs text-base-content/60">Viewer coming in C3</p>
+              <p className="font-medium text-xs font-mono">GearboxAssy.glb</p>
             </div>
           </div>
         </div>
       </div>
+
+      {/* 3D Part Viewer with isolated surface-pinned comment threads */}
+      <PartViewer3D
+        modelUrl={rfq.partId.modelUrl}
+        partLabel={`${rfq.partId.partNumber} — ${rfq.partId.name}`}
+        session={session}
+        rfqId={rfq._id}
+        suppliers={rfq.bidList.map((s) => ({ _id: s._id, name: s.name }))}
+      />
 
       {/* Bid list card (hidden competitors for suppliers) */}
       {!isSupplier && (
