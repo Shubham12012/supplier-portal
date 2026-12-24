@@ -5,7 +5,7 @@ import { Types } from 'mongoose';
 import { now } from '../_config/clock.js';
 import { canAccessSupplier } from '../_middlewares/auth.middleware.js';
 import { AuditLog } from '../models/AuditLog.js';
-import { IQuoteField, IRevisionItem, Quote } from '../models/Quote.js';
+import { IQuoteField, IQuoteRow, IRevisionItem, Quote } from '../models/Quote.js';
 import { Rfq } from '../models/Rfq.js';
 
 const NUMERIC_FIELDS = [
@@ -113,15 +113,29 @@ async function pollExtractionJob(quoteId: string, jobId: string): Promise<void> 
       }
 
       if (job.status === 'completed' && job.result) {
-        const firstRow = job.result.rows[0];
-        const fields = firstRow ? mapExtractedFields(firstRow.fields) : {};
-        const flagCount = Object.values(fields).filter((f) => f.flagged).length;
+        const rows: IQuoteRow[] = (job.result.rows ?? []).map((row, index) => {
+          const fields = mapExtractedFields(row.fields);
+          const partNumberRaw = fields.part_number?.value;
+          const rowFlags = Object.values(fields).filter((f) => f.flagged).length;
+          return {
+            rowIndex: index,
+            partNumber:
+              partNumberRaw !== null && partNumberRaw !== undefined
+                ? String(partNumberRaw)
+                : null,
+            fields,
+            flagCount: rowFlags,
+          };
+        });
+
+        const totalFlags = rows.reduce((sum, r) => sum + r.flagCount, 0);
 
         await Quote.findByIdAndUpdate(quoteId, {
           processingStatus: 'completed',
-          fields,
+          rows,
+          fields: rows[0]?.fields ?? {},
           unmappedColumns: job.result.unmapped_columns ?? [],
-          flagCount,
+          flagCount: totalFlags,
         });
         return;
       }
@@ -355,7 +369,11 @@ export async function getQuote(req: Request, res: Response): Promise<void> {
 export async function correctQuoteField(req: Request, res: Response): Promise<void> {
   try {
     const id = req.params.id;
-    const { field, value } = req.body as { field?: string; value?: unknown };
+    const { field, value, rowIndex } = req.body as {
+      field?: string;
+      value?: unknown;
+      rowIndex?: number;
+    };
 
     if (!Types.ObjectId.isValid(id)) {
       res.status(400).json({ error: 'Invalid quote ID' });
@@ -373,7 +391,17 @@ export async function correctQuoteField(req: Request, res: Response): Promise<vo
       return;
     }
 
-    const existing = quote.fields[field];
+    const targetRowIdx = Number.isInteger(Number(rowIndex)) ? Number(rowIndex) : 0;
+    const hasRows = Array.isArray(quote.rows) && quote.rows.length > 0;
+    const targetRow = hasRows ? quote.rows[targetRowIdx] : undefined;
+
+    if (hasRows && !targetRow) {
+      res.status(404).json({ error: `Row ${targetRowIdx + 1} not found on quote` });
+      return;
+    }
+
+    const targetFields = targetRow ? targetRow.fields : quote.fields;
+    const existing = targetFields[field];
     if (!existing) {
       res.status(404).json({ error: `Field '${field}' not found on quote` });
       return;
@@ -399,7 +427,7 @@ export async function correctQuoteField(req: Request, res: Response): Promise<vo
     }
 
     const previousValue = existing.value;
-    quote.fields[field] = {
+    const updatedField: IQuoteField = {
       ...existing,
       value: nextValue,
       correctedValue: nextValue,
@@ -408,8 +436,22 @@ export async function correctQuoteField(req: Request, res: Response): Promise<vo
       flagged: false,
       reason: `Corrected by buyer (original: ${String(existing.originalValue ?? 'empty')})`,
     };
-    quote.markModified('fields');
-    quote.flagCount = Object.values(quote.fields).filter((f) => f.flagged).length;
+
+    if (targetRow) {
+      targetRow.fields[field] = updatedField;
+      targetRow.flagCount = Object.values(targetRow.fields).filter((f) => f.flagged).length;
+      quote.markModified('rows');
+      quote.flagCount = quote.rows.reduce((sum, r) => sum + r.flagCount, 0);
+      if (targetRowIdx === 0) {
+        quote.fields = targetRow.fields;
+        quote.markModified('fields');
+      }
+    } else {
+      quote.fields[field] = updatedField;
+      quote.markModified('fields');
+      quote.flagCount = Object.values(quote.fields).filter((f) => f.flagged).length;
+    }
+
     await quote.save();
 
     await AuditLog.create({
@@ -418,8 +460,13 @@ export async function correctQuoteField(req: Request, res: Response): Promise<vo
       action: 'quote.field_corrected',
       entityType: 'quote',
       entityId: quote._id,
-      before: { field, value: previousValue },
-      after: { field, value: nextValue, originalValue: existing.originalValue },
+      before: { rowIndex: targetRowIdx, field, value: previousValue },
+      after: {
+        rowIndex: targetRowIdx,
+        field,
+        value: nextValue,
+        originalValue: existing.originalValue,
+      },
     });
 
     res.json({ quote });
@@ -483,6 +530,7 @@ export async function requestRevision(req: Request, res: Response): Promise<void
     const cleanItems: IRevisionItem[] = rawItems
       .filter((item) => item && typeof item.field === 'string')
       .map((item) => ({
+        rowIndex: Number.isInteger(Number(item.rowIndex)) ? Number(item.rowIndex) : undefined,
         field: item.field,
         kind: item.kind === 'buyer_edit' ? 'buyer_edit' : 'flag',
         originalValue: item.originalValue ?? null,

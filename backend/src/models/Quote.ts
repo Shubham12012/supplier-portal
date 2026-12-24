@@ -14,7 +14,15 @@ export interface IQuoteField {
   reason?: string | null;
 }
 
+export interface IQuoteRow {
+  rowIndex: number;
+  partNumber: string | null;
+  fields: Record<string, IQuoteField>;
+  flagCount: number;
+}
+
 export interface IRevisionItem {
+  rowIndex?: number;
   field: string;
   kind: 'flag' | 'buyer_edit';
   originalValue: number | string | null;
@@ -32,6 +40,9 @@ export interface IQuote {
   jobId?: string;
   processingStatus: QuoteProcessingStatus;
   processingError?: string;
+  /** All extracted rows from the workbook (multi-part or multiple options). */
+  rows: IQuoteRow[];
+  /** Mirror of rows[0].fields kept for backwards compatibility with older quotes. */
   fields: Record<string, IQuoteField>;
   unmappedColumns: string[];
   flagCount: number;
@@ -44,8 +55,19 @@ export interface IQuote {
   submittedAt: Date;
 }
 
+const quoteRowSchema = new Schema<IQuoteRow>(
+  {
+    rowIndex: { type: Number, required: true },
+    partNumber: { type: String, default: null },
+    fields: { type: Schema.Types.Mixed, default: {} },
+    flagCount: { type: Number, default: 0 },
+  },
+  { _id: false },
+);
+
 const revisionItemSchema = new Schema<IRevisionItem>(
   {
+    rowIndex: { type: Number },
     field: { type: String, required: true },
     kind: { type: String, enum: ['flag', 'buyer_edit'], required: true },
     originalValue: { type: Schema.Types.Mixed, default: null },
@@ -70,6 +92,7 @@ const quoteSchema = new Schema<IQuote>(
       required: true,
     },
     processingError: { type: String },
+    rows: { type: [quoteRowSchema], default: [] },
     fields: { type: Schema.Types.Mixed, default: {} },
     unmappedColumns: { type: [String], default: [] },
     flagCount: { type: Number, default: 0 },

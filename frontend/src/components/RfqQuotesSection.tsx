@@ -23,7 +23,15 @@ interface QuoteField {
   reason?: string | null;
 }
 
+interface QuoteRow {
+  rowIndex: number;
+  partNumber: string | null;
+  fields: Record<string, QuoteField>;
+  flagCount: number;
+}
+
 interface RevisionItem {
+  rowIndex?: number;
   field: string;
   kind: 'flag' | 'buyer_edit';
   originalValue: number | string | null;
@@ -51,6 +59,7 @@ interface QuoteRecord {
   filename: string;
   processingStatus: 'pending' | 'processing' | 'completed' | 'failed';
   processingError?: string;
+  rows?: QuoteRow[];
   fields?: Record<string, QuoteField>;
   unmappedColumns?: string[];
   flagCount?: number;
@@ -107,28 +116,55 @@ function formatVal(val: number | string | null | undefined): string {
   return String(val);
 }
 
-// Build checklist items from every flagged field AND every buyer-edited field.
+// Always return rows[]; fall back to legacy single-row `fields` for older quotes.
+function getQuoteRows(quote: QuoteRecord): QuoteRow[] {
+  if (Array.isArray(quote.rows) && quote.rows.length > 0) {
+    return quote.rows;
+  }
+  if (quote.fields && Object.keys(quote.fields).length > 0) {
+    const pn = quote.fields.part_number?.value;
+    return [
+      {
+        rowIndex: 0,
+        partNumber: pn !== null && pn !== undefined ? String(pn) : null,
+        fields: quote.fields,
+        flagCount: quote.flagCount ?? 0,
+      },
+    ];
+  }
+  return [];
+}
+
+function getRevisionKey(item: RevisionItem): string {
+  return `${item.rowIndex ?? 0}:${item.field}`;
+}
+
+// Build checklist items across ALL rows from every flagged field AND every buyer-edited field.
 function buildRevisionCandidates(quote: QuoteRecord): RevisionItem[] {
   const items: RevisionItem[] = [];
-  const fields = quote.fields ?? {};
+  const rows = getQuoteRows(quote);
 
-  for (const [key, fieldData] of Object.entries(fields)) {
-    const wasEdited = fieldData.correctedValue !== undefined;
-    if (wasEdited) {
-      items.push({
-        field: key,
-        kind: 'buyer_edit',
-        originalValue: fieldData.originalValue,
-        requestedValue: fieldData.correctedValue,
-        reason: `Buyer updated from ${formatVal(fieldData.originalValue)} to ${formatVal(fieldData.correctedValue)}`,
-      });
-    } else if (fieldData.flagged) {
-      items.push({
-        field: key,
-        kind: 'flag',
-        originalValue: fieldData.originalValue,
-        reason: fieldData.reason || 'Needs review',
-      });
+  for (const row of rows) {
+    for (const [key, fieldData] of Object.entries(row.fields ?? {})) {
+      const wasEdited = fieldData.correctedValue !== undefined;
+      if (wasEdited) {
+        items.push({
+          rowIndex: row.rowIndex,
+          field: key,
+          kind: 'buyer_edit',
+          originalValue: fieldData.originalValue,
+          requestedValue: fieldData.correctedValue,
+          reason: `Buyer updated from ${formatVal(fieldData.originalValue)} to ${formatVal(fieldData.correctedValue)}`,
+        });
+      } else if (fieldData.flagged) {
+        items.push({
+          rowIndex: row.rowIndex,
+          field: key,
+          kind: 'flag',
+          originalValue: fieldData.originalValue,
+          reason: fieldData.reason || 'Needs review',
+        });
+      }
     }
   }
 
@@ -151,6 +187,7 @@ export function RfqQuotesSection({ session, rfqId, rfqStatus }: RfqQuotesSection
   // Inline edit state for buyer cell corrections
   const [editingCell, setEditingCell] = useState<{
     quoteId: string;
+    rowIndex: number;
     field: string;
     draftValue: string;
   } | null>(null);
@@ -284,6 +321,7 @@ export function RfqQuotesSection({ session, rfqId, rfqStatus }: RfqQuotesSection
           Authorization: `Bearer ${session.token}`,
         },
         body: JSON.stringify({
+          rowIndex: editingCell.rowIndex,
           field: editingCell.field,
           value: editingCell.draftValue,
         }),
@@ -307,13 +345,13 @@ export function RfqQuotesSection({ session, rfqId, rfqStatus }: RfqQuotesSection
     setRevisionQuote(quote);
     setRevisionCandidates(candidates);
     // Pre-check all flagged + buyer-edited fields so buyer can uncheck anything they don't want sent.
-    setCheckedFields(candidates.map((item) => item.field));
+    setCheckedFields(candidates.map((item) => getRevisionKey(item)));
     setRevisionNote(quote.revisionNote || '');
   }
 
-  function toggleRevisionField(field: string) {
+  function toggleRevisionField(key: string) {
     setCheckedFields((prev) =>
-      prev.includes(field) ? prev.filter((f) => f !== field) : [...prev, field],
+      prev.includes(key) ? prev.filter((f) => f !== key) : [...prev, key],
     );
   }
 
@@ -322,7 +360,7 @@ export function RfqQuotesSection({ session, rfqId, rfqStatus }: RfqQuotesSection
       return;
     }
     const selectedItems = revisionCandidates.filter((item) =>
-      checkedFields.includes(item.field),
+      checkedFields.includes(getRevisionKey(item)),
     );
     if (selectedItems.length === 0 && !revisionNote.trim()) {
       return;
@@ -359,7 +397,7 @@ export function RfqQuotesSection({ session, rfqId, rfqStatus }: RfqQuotesSection
     }
   }
 
-  // Group latest version per supplier for the side-by-side comparison grid
+  // Group latest version per supplier, then expand EVERY row as its own comparison column.
   const latestBySupplier: QuoteRecord[] = [];
   const seenSuppliers = new Set<string>();
   for (const quote of quotes) {
@@ -367,6 +405,18 @@ export function RfqQuotesSection({ session, rfqId, rfqStatus }: RfqQuotesSection
     if (sid && !seenSuppliers.has(sid)) {
       seenSuppliers.add(sid);
       latestBySupplier.push(quote);
+    }
+  }
+
+  const comparisonColumns: { quote: QuoteRecord; row: QuoteRow | null; totalRows: number }[] = [];
+  for (const quote of latestBySupplier) {
+    const rows = getQuoteRows(quote);
+    if (rows.length === 0) {
+      comparisonColumns.push({ quote, row: null, totalRows: 0 });
+    } else {
+      for (const row of rows) {
+        comparisonColumns.push({ quote, row, totalRows: rows.length });
+      }
     }
   }
 
@@ -482,14 +532,26 @@ export function RfqQuotesSection({ session, rfqId, rfqStatus }: RfqQuotesSection
                 <thead className="bg-slate-100 border-b border-slate-200 text-xs uppercase tracking-wider text-slate-600">
                   <tr>
                     <th>Field</th>
-                    {latestBySupplier.map((quote) => {
+                    {comparisonColumns.map(({ quote, row, totalRows }) => {
+                      const colKey = `${quote._id}-${row?.rowIndex ?? 'empty'}`;
                       const hasRevision = Boolean(quote.revisionRequestedAt);
+                      const isFirstColForQuote = !row || row.rowIndex === 0;
+                      const colFlags = row ? row.flagCount : quote.flagCount ?? 0;
+
                       return (
-                        <th key={quote._id} className="min-w-60 align-top">
+                        <th key={colKey} className="min-w-60 align-top">
                           <div className="flex flex-col gap-1 normal-case tracking-normal">
                             <span className="font-semibold text-slate-800">
                               {quote.supplierId.name}
                             </span>
+
+                            {totalRows > 1 && row && (
+                              <span className="text-[11px] font-medium text-primary">
+                                Row {row.rowIndex + 1}
+                                {row.partNumber ? ` · ${row.partNumber}` : ''}
+                              </span>
+                            )}
+
                             <div className="flex flex-wrap items-center gap-1.5">
                               <span className="badge badge-xs badge-ghost">v{quote.version}</span>
                               <span
@@ -499,14 +561,14 @@ export function RfqQuotesSection({ session, rfqId, rfqStatus }: RfqQuotesSection
                               >
                                 {quote.processingStatus}
                               </span>
-                              {(quote.flagCount ?? 0) > 0 && (
+                              {colFlags > 0 && (
                                 <span className="badge badge-xs badge-warning">
-                                  {quote.flagCount} flag{quote.flagCount === 1 ? '' : 's'}
+                                  {colFlags} flag{colFlags === 1 ? '' : 's'}
                                 </span>
                               )}
                             </div>
 
-                            {hasRevision && (
+                            {isFirstColForQuote && hasRevision && (
                               <button
                                 type="button"
                                 className="badge badge-xs badge-info badge-outline w-fit gap-1 mt-0.5 font-normal cursor-pointer"
@@ -518,31 +580,33 @@ export function RfqQuotesSection({ session, rfqId, rfqStatus }: RfqQuotesSection
                               </button>
                             )}
 
-                            <div className="flex items-center gap-2 pt-0.5">
-                              <button
-                                type="button"
-                                className="btn btn-xs btn-ghost gap-1 px-1.5 font-normal"
-                                onClick={() =>
-                                  downloadWithAuth(
-                                    `/api/quotes/${quote._id}/file`,
-                                    quote.filename,
-                                  )
-                                }
-                              >
-                                <Download className="w-3 h-3" />
-                                <span>Download</span>
-                              </button>
-                              {isBuyer && (
+                            {isFirstColForQuote && (
+                              <div className="flex items-center gap-2 pt-0.5">
                                 <button
                                   type="button"
-                                  className="btn btn-xs btn-ghost gap-1 px-1.5 font-normal text-primary"
-                                  onClick={() => openRevisionModal(quote)}
+                                  className="btn btn-xs btn-ghost gap-1 px-1.5 font-normal"
+                                  onClick={() =>
+                                    downloadWithAuth(
+                                      `/api/quotes/${quote._id}/file`,
+                                      quote.filename,
+                                    )
+                                  }
                                 >
-                                  <MessageSquare className="w-3 h-3" />
-                                  <span>Request Revision</span>
+                                  <Download className="w-3 h-3" />
+                                  <span>Download</span>
                                 </button>
-                              )}
-                            </div>
+                                {isBuyer && (
+                                  <button
+                                    type="button"
+                                    className="btn btn-xs btn-ghost gap-1 px-1.5 font-normal text-primary"
+                                    onClick={() => openRevisionModal(quote)}
+                                  >
+                                    <MessageSquare className="w-3 h-3" />
+                                    <span>Request Revision</span>
+                                  </button>
+                                )}
+                              </div>
+                            )}
                           </div>
                         </th>
                       );
@@ -553,14 +617,18 @@ export function RfqQuotesSection({ session, rfqId, rfqStatus }: RfqQuotesSection
                   {COMPARE_FIELDS.map(({ key, label }) => (
                     <tr key={key} className={key === 'total_unit_price' ? 'font-semibold' : ''}>
                       <td className="text-sm whitespace-nowrap bg-slate-50/50">{label}</td>
-                      {latestBySupplier.map((quote) => {
-                        const fieldData = quote.fields?.[key];
+                      {comparisonColumns.map(({ quote, row }) => {
+                        const rowIndex = row?.rowIndex ?? 0;
+                        const colKey = `${quote._id}-${rowIndex}`;
+                        const fieldData = row?.fields?.[key];
                         const isEditing =
-                          editingCell?.quoteId === quote._id && editingCell.field === key;
+                          editingCell?.quoteId === quote._id &&
+                          editingCell.rowIndex === rowIndex &&
+                          editingCell.field === key;
 
                         if (quote.processingStatus !== 'completed') {
                           return (
-                            <td key={quote._id} className="text-xs text-base-content/60">
+                            <td key={colKey} className="text-xs text-base-content/60">
                               {quote.processingStatus === 'failed'
                                 ? quote.processingError || 'Extraction failed'
                                 : 'Processing...'}
@@ -570,7 +638,7 @@ export function RfqQuotesSection({ session, rfqId, rfqStatus }: RfqQuotesSection
 
                         if (!fieldData) {
                           return (
-                            <td key={quote._id} className="text-xs text-base-content/40">
+                            <td key={colKey} className="text-xs text-base-content/40">
                               —
                             </td>
                           );
@@ -580,7 +648,7 @@ export function RfqQuotesSection({ session, rfqId, rfqStatus }: RfqQuotesSection
 
                         return (
                           <td
-                            key={quote._id}
+                            key={colKey}
                             className={`align-top text-sm ${
                               fieldData.flagged ? 'bg-amber-50 border-l-2 border-amber-400' : ''
                             }`}
@@ -633,6 +701,7 @@ export function RfqQuotesSection({ session, rfqId, rfqStatus }: RfqQuotesSection
                                       onClick={() =>
                                         setEditingCell({
                                           quoteId: quote._id,
+                                          rowIndex,
                                           field: key,
                                           draftValue:
                                             fieldData.value !== null && fieldData.value !== undefined
@@ -696,6 +765,7 @@ export function RfqQuotesSection({ session, rfqId, rfqStatus }: RfqQuotesSection
                   <th>Supplier</th>
                   <th>File</th>
                   <th>Status</th>
+                  <th>Rows</th>
                   <th>Flags</th>
                   <th>Revision</th>
                   <th>Total</th>
@@ -707,7 +777,7 @@ export function RfqQuotesSection({ session, rfqId, rfqStatus }: RfqQuotesSection
             <tbody>
               {loading && (
                 <tr>
-                  <td colSpan={isSupplier ? 5 : 9} className="text-center py-6">
+                  <td colSpan={isSupplier ? 5 : 10} className="text-center py-6">
                     <span className="loading loading-spinner loading-sm" />
                   </td>
                 </tr>
@@ -715,7 +785,7 @@ export function RfqQuotesSection({ session, rfqId, rfqStatus }: RfqQuotesSection
               {!loading && quotes.length === 0 && (
                 <tr>
                   <td
-                    colSpan={isSupplier ? 5 : 9}
+                    colSpan={isSupplier ? 5 : 10}
                     className="text-center py-6 text-sm text-base-content/60"
                   >
                     {isSupplier ? 'You have not uploaded a quote yet.' : 'No quote versions yet.'}
@@ -825,6 +895,15 @@ export function RfqQuotesSection({ session, rfqId, rfqStatus }: RfqQuotesSection
                       </td>
                       <td>
                         {quote.processingStatus === 'completed' ? (
+                          <span className="badge badge-xs badge-ghost">
+                            {getQuoteRows(quote).length}
+                          </span>
+                        ) : (
+                          <span className="text-xs text-base-content/40">—</span>
+                        )}
+                      </td>
+                      <td>
+                        {quote.processingStatus === 'completed' ? (
                           (quote.flagCount ?? 0) > 0 ? (
                             <span className="badge badge-sm badge-warning">
                               {quote.flagCount}
@@ -887,20 +966,26 @@ export function RfqQuotesSection({ session, rfqId, rfqStatus }: RfqQuotesSection
               ) : (
                 <div className="border border-base-300 rounded-lg divide-y divide-base-200 max-h-60 overflow-y-auto">
                   {revisionCandidates.map((item) => {
-                    const checked = checkedFields.includes(item.field);
+                    const itemKey = getRevisionKey(item);
+                    const checked = checkedFields.includes(itemKey);
                     return (
                       <label
-                        key={item.field}
+                        key={itemKey}
                         className="flex items-start gap-2.5 px-3 py-2.5 text-sm cursor-pointer hover:bg-slate-50"
                       >
                         <input
                           type="checkbox"
                           className="checkbox checkbox-xs checkbox-primary mt-1"
                           checked={checked}
-                          onChange={() => toggleRevisionField(item.field)}
+                          onChange={() => toggleRevisionField(itemKey)}
                         />
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
+                            {revisionQuote && getQuoteRows(revisionQuote).length > 1 && (
+                              <span className="badge badge-xs badge-outline">
+                                Row {(item.rowIndex ?? 0) + 1}
+                              </span>
+                            )}
                             <span className="font-medium">
                               {FIELD_LABELS[item.field] || item.field}
                             </span>
@@ -980,8 +1065,13 @@ export function RfqQuotesSection({ session, rfqId, rfqStatus }: RfqQuotesSection
             {(viewingRevision.revisionItems?.length ?? 0) > 0 && (
               <div className="mt-3 border border-base-300 rounded-lg divide-y divide-base-200 max-h-64 overflow-y-auto">
                 {viewingRevision.revisionItems!.map((item) => (
-                  <div key={item.field} className="px-3 py-2.5 text-sm">
+                  <div key={getRevisionKey(item)} className="px-3 py-2.5 text-sm">
                     <div className="flex flex-wrap items-center gap-2">
+                      {item.rowIndex !== undefined && (
+                        <span className="badge badge-xs badge-outline">
+                          Row {item.rowIndex + 1}
+                        </span>
+                      )}
                       <span className="font-medium">
                         {FIELD_LABELS[item.field] || item.field}
                       </span>
