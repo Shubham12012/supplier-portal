@@ -32,6 +32,11 @@ services:
       MONGO_URI: ${MONGO_URI:-mongodb://mongo:27017/supplier_portal}
       JWT_SECRET: ${JWT_SECRET:-dev-local-secret-change-me}
       DOC_SERVICE_URL: ${DOC_SERVICE_URL:-http://doc-service:8000}
+      TEMPLATE_PATH: /app/samples/cost_breakdown_template.xlsx
+      UPLOAD_DIR: /app/uploads
+    volumes:
+      - ./samples:/app/samples:ro
+      - uploads_data:/app/uploads
     ports:
       - "${BACKEND_PORT:-4000}:4000"
     depends_on:
@@ -58,3 +63,4 @@ services:
 
 volumes:
   mongo_data:
+  uploads_data:

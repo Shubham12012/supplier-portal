@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Search } from 'lucide-react';
+import { apiFetch } from '../api';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { SummaryCards } from '../components/SummaryCards';
 import { AuthSession } from '../types';
@@ -111,7 +112,7 @@ export function SuppliersPage({ session }: SuppliersPageProps) {
           params.set('search', searchQuery);
         }
 
-        const res = await fetch(`/api/suppliers?${params.toString()}`, {
+        const res = await apiFetch(`/api/suppliers?${params.toString()}`, {
           headers: { Authorization: `Bearer ${session.token}` },
         });
         const data = await res.json();
@@ -145,7 +146,7 @@ export function SuppliersPage({ session }: SuppliersPageProps) {
     setUpdatingId(supplier._id);
 
     try {
-      const res = await fetch(`/api/suppliers/${supplier._id}/state`, {
+      const res = await apiFetch(`/api/suppliers/${supplier._id}/state`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

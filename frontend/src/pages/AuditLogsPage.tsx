@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { apiFetch } from '../api';
 import { AuthSession } from '../types';
 
 interface AuditActor {
@@ -80,7 +81,7 @@ export function AuditLogsPage({ session }: AuditLogsPageProps) {
           params.set('entityType', entityType);
         }
 
-        const res = await fetch(`/api/audit-logs?${params.toString()}`, {
+        const res = await apiFetch(`/api/audit-logs?${params.toString()}`, {
           headers: { Authorization: `Bearer ${session.token}` },
         });
         const data = await res.json();

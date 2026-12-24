@@ -3,6 +3,7 @@ import { AuthSession } from '../types';
 
 interface LoginPageProps {
   onLogin: (session: AuthSession) => void;
+  notice?: string;
 }
 
 const DEMO_ACCOUNTS = [
@@ -14,7 +15,7 @@ const DEMO_ACCOUNTS = [
   { label: 'Supplier (Blocked)', email: 'supplier.blocked@nordic.example' },
 ];
 
-export function LoginPage({ onLogin }: LoginPageProps) {
+export function LoginPage({ onLogin, notice }: LoginPageProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -60,6 +61,12 @@ export function LoginPage({ onLogin }: LoginPageProps) {
             <h1 className="card-title text-2xl">Supplier Portal</h1>
             <p className="text-sm text-base-content/70">Sign in to continue</p>
           </div>
+
+          {notice && !error && (
+            <div role="alert" className="alert alert-warning text-sm py-2">
+              <span>{notice}</span>
+            </div>
+          )}
 
           {error && (
             <div role="alert" className="alert alert-error text-sm py-2">

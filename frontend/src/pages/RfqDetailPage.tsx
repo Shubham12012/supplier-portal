@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
+import { apiFetch } from '../api';
 import { BidListPicker, PickableSupplier } from '../components/BidListPicker';
 import { ConfirmModal } from '../components/ConfirmModal';
+import { RfqQuotesSection } from '../components/RfqQuotesSection';
 import { AuthSession } from '../types';
 import { RfqStatus } from './RfqsPage';
 
@@ -75,7 +77,7 @@ export function RfqDetailPage({ session }: RfqDetailPageProps) {
     }
     setError('');
     try {
-      const res = await fetch(`/api/rfqs/${id}`, {
+      const res = await apiFetch(`/api/rfqs/${id}`, {
         headers: { Authorization: `Bearer ${session.token}` },
       });
       const data = await res.json();
@@ -101,7 +103,7 @@ export function RfqDetailPage({ session }: RfqDetailPageProps) {
     if (!isBuyer || rfq?.status !== 'draft') {
       return;
     }
-    fetch('/api/suppliers?states=Approved,Active&limit=100', {
+    apiFetch('/api/suppliers?states=Approved,Active&limit=100', {
       headers: { Authorization: `Bearer ${session.token}` },
     })
       .then((res) => res.json())
@@ -122,7 +124,7 @@ export function RfqDetailPage({ session }: RfqDetailPageProps) {
     setSaving(true);
     setError('');
     try {
-      const res = await fetch(`/api/rfqs/${id}/bid-list`, {
+      const res = await apiFetch(`/api/rfqs/${id}/bid-list`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -153,7 +155,7 @@ export function RfqDetailPage({ session }: RfqDetailPageProps) {
     setError('');
 
     try {
-      const res = await fetch(`/api/rfqs/${id}/${endpoint}`, {
+      const res = await apiFetch(`/api/rfqs/${id}/${endpoint}`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${session.token}` },
       });
@@ -345,6 +347,11 @@ export function RfqDetailPage({ session }: RfqDetailPageProps) {
             </div>
           )}
         </div>
+      )}
+
+      {/* Quotes section (supplier upload + versions; buyer side-by-side comparison grid) */}
+      {(rfq.status === 'sent' || rfq.status === 'closed') && (
+        <RfqQuotesSection session={session} rfqId={rfq._id} rfqStatus={rfq.status} />
       )}
 
       <ConfirmModal

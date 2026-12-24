@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus } from 'lucide-react';
+import { apiFetch } from '../api';
 import { BidListPicker, PickableSupplier } from '../components/BidListPicker';
 import { SummaryCards } from '../components/SummaryCards';
 import { AuthSession } from '../types';
@@ -102,7 +103,7 @@ export function RfqsPage({ session }: RfqsPageProps) {
           page: String(page),
           limit: String(PAGE_LIMIT),
         });
-        const res = await fetch(`/api/rfqs?${params.toString()}`, {
+        const res = await apiFetch(`/api/rfqs?${params.toString()}`, {
           headers: { Authorization: `Bearer ${session.token}` },
         });
         const data = await res.json();
@@ -136,8 +137,8 @@ export function RfqsPage({ session }: RfqsPageProps) {
     try {
       const headers = { Authorization: `Bearer ${session.token}` };
       const [partsRes, suppliersRes] = await Promise.all([
-        fetch('/api/parts', { headers }),
-        fetch('/api/suppliers?states=Approved,Active&limit=100', { headers }),
+        apiFetch('/api/parts', { headers }),
+        apiFetch('/api/suppliers?states=Approved,Active&limit=100', { headers }),
       ]);
       const partsData = await partsRes.json();
       const suppliersData = await suppliersRes.json();
@@ -162,7 +163,7 @@ export function RfqsPage({ session }: RfqsPageProps) {
     setCreating(true);
 
     try {
-      const res = await fetch('/api/rfqs', {
+      const res = await apiFetch('/api/rfqs', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
