@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" modified="2026-12-25T20:30:00.000Z" agent="Antigravity" version="24.7.0" type="device">
+  <diagram id="supplier-portal-b1" name="Production Architecture">
+    <mxGraphModel dx="1440" dy="820" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1440" pageHeight="820" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="z_ext" value="External / Browser Clients" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=6;fontSize=13;fontStyle=1;fillColor=#f8fafc;strokeColor=#64748b;strokeWidth=2;dashed=1;dashPattern=8 4;fontColor=#64748b;" vertex="1" parent="1"><mxGeometry x="20" y="20" width="220" height="560" as="geometry" /></mxCell>
+        <mxCell id="z_dmz" value="DMZ (Only Public Entry)" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=6;fontSize=13;fontStyle=1;fillColor=#fff7ed;strokeColor=#c2410c;strokeWidth=2;dashed=1;dashPattern=8 4;fontColor=#c2410c;" vertex="1" parent="1"><mxGeometry x="275" y="20" width="185" height="560" as="geometry" /></mxCell>
+        <mxCell id="z_app" value="Client Private Network — Application Tier" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=6;fontSize=13;fontStyle=1;fillColor=#eff6ff;strokeColor=#1d4ed8;strokeWidth=2;dashed=1;dashPattern=8 4;fontColor=#1d4ed8;" vertex="1" parent="1"><mxGeometry x="495" y="20" width="445" height="560" as="geometry" /></mxCell>
+        <mxCell id="z_data" value="Client Private Network — Data, Queue &amp; Security Tier" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=6;fontSize=13;fontStyle=1;fillColor=#f0fdf4;strokeColor=#15803d;strokeWidth=2;dashed=1;dashPattern=8 4;fontColor=#15803d;" vertex="1" parent="1"><mxGeometry x="975" y="20" width="445" height="560" as="geometry" /></mxCell>
+        <mxCell id="z_corp" value="Client Corporate Systems (Internal LAN — Read-Only Integrations &amp; Identity)" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=6;fontSize=13;fontStyle=1;fillColor=#faf5ff;strokeColor=#7e22ce;strokeWidth=2;dashed=1;dashPattern=8 4;fontColor=#7e22ce;" vertex="1" parent="1"><mxGeometry x="20" y="615" width="1400" height="185" as="geometry" /></mxCell>
+        <mxCell id="n_sup" value="&lt;b&gt;Supplier Users&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:11px;&quot;&gt;600 companies · 2,000 users&lt;br/&gt;Upload .xlsx / PDF, view 3D&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#475569;strokeWidth=1.8;fontSize=13;fontColor=#0f172a;align=center;verticalAlign=middle;spacing=6;" vertex="1" parent="1"><mxGeometry x="45" y="95" width="170" height="100" as="geometry" /></mxCell>
+        <mxCell id="n_staff" value="&lt;b&gt;Internal Staff&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:11px;&quot;&gt;200 users (Buyer, Manager,&lt;br/&gt;Quality, Engineering)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#475569;strokeWidth=1.8;fontSize=13;fontColor=#0f172a;align=center;verticalAlign=middle;spacing=6;" vertex="1" parent="1"><mxGeometry x="45" y="275" width="170" height="100" as="geometry" /></mxCell>
+        <mxCell id="n_waf" value="&lt;b&gt;WAF / Nginx Proxy&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:11px;&quot;&gt;TLS 1.3 · Rate limits&lt;br/&gt;React SPA &amp; GLB cache&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffedd5;strokeColor=#c2410c;strokeWidth=1.8;fontSize=13;fontColor=#0f172a;align=center;verticalAlign=middle;spacing=6;" vertex="1" parent="1"><mxGeometry x="287" y="175" width="160" height="120" as="geometry" /></mxCell>
+        <mxCell id="n_api" value="&lt;b&gt;Express API + Socket.IO&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:11px;&quot;&gt;Node.js / TS · RBAC · Audit&lt;br/&gt;JWT rooms &amp; file auth proxy&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#1d4ed8;strokeWidth=1.8;fontSize=13;fontColor=#0f172a;align=center;verticalAlign=middle;spacing=6;" vertex="1" parent="1"><mxGeometry x="525" y="85" width="185" height="105" as="geometry" /></mxCell>
+        <mxCell id="n_worker" value="&lt;b&gt;Background Worker&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:11px;&quot;&gt;Deadlines (T-24h / T=0)&lt;br/&gt;Reminders, escalations, email&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#1d4ed8;strokeWidth=1.8;fontSize=13;fontColor=#0f172a;align=center;verticalAlign=middle;spacing=6;" vertex="1" parent="1"><mxGeometry x="525" y="250" width="185" height="105" as="geometry" /></mxCell>
+        <mxCell id="n_doc" value="&lt;b&gt;Python Doc &amp; AI Service&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:11px;&quot;&gt;FastAPI · openpyxl · rapidfuzz&lt;br/&gt;PDF prep &amp; deterministic checks&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#1d4ed8;strokeWidth=1.8;fontSize=13;fontColor=#0f172a;align=center;verticalAlign=middle;spacing=6;" vertex="1" parent="1"><mxGeometry x="525" y="420" width="185" height="110" as="geometry" /></mxCell>
+        <mxCell id="n_obs" value="&lt;b&gt;Prometheus + Grafana&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:11px;&quot;&gt;Metrics, queue backlog,&lt;br/&gt;GPU &amp; SLA alerts&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e2e8f0;strokeColor=#334155;strokeWidth=1.8;fontSize=13;fontColor=#0f172a;align=center;verticalAlign=middle;spacing=6;" vertex="1" parent="1"><mxGeometry x="745" y="420" width="170" height="110" as="geometry" /></mxCell>
+        <mxCell id="n_reg" value="&lt;b&gt;Registry &amp; Compose&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:11px;&quot;&gt;Docker Compose (single-site)&lt;br/&gt;K3s option for HA rollout&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e2e8f0;strokeColor=#334155;strokeWidth=1.8;fontSize=13;fontColor=#0f172a;align=center;verticalAlign=middle;spacing=6;" vertex="1" parent="1"><mxGeometry x="745" y="250" width="170" height="105" as="geometry" /></mxCell>
+        <mxCell id="n_clam" value="&lt;b&gt;ClamAV Scanner&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:11px;&quot;&gt;Malware scan before moving&lt;br/&gt;files out of quarantine&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef3c7;strokeColor=#b45309;strokeWidth=1.8;fontSize=13;fontColor=#0f172a;align=center;verticalAlign=middle;spacing=6;" vertex="1" parent="1"><mxGeometry x="745" y="85" width="170" height="105" as="geometry" /></mxCell>
+        <mxCell id="n_mongo" value="&lt;b&gt;MongoDB 7 Replica Set&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:11px;&quot;&gt;3 nodes (P+S+S) · TLS&lt;br/&gt;RFQs, quotes, hash-chained audit&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#15803d;strokeWidth=1.8;fontSize=13;fontColor=#0f172a;align=center;verticalAlign=middle;spacing=6;" vertex="1" parent="1"><mxGeometry x="1005" y="85" width="195" height="105" as="geometry" /></mxCell>
+        <mxCell id="n_minio" value="&lt;b&gt;MinIO Object Storage&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:11px;&quot;&gt;Private buckets · AES-256&lt;br/&gt;Quarantine + verified + GLBs&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#15803d;strokeWidth=1.8;fontSize=13;fontColor=#0f172a;align=center;verticalAlign=middle;spacing=6;" vertex="1" parent="1"><mxGeometry x="1220" y="85" width="175" height="105" as="geometry" /></mxCell>
+        <mxCell id="n_rmq" value="&lt;b&gt;RabbitMQ (Single Broker)&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:11px;&quot;&gt;Durable, delayed &amp; DLQ&lt;br/&gt;Node publishes · Python consumes&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#15803d;strokeWidth=1.8;fontSize=13;fontColor=#0f172a;align=center;verticalAlign=middle;spacing=6;" vertex="1" parent="1"><mxGeometry x="1005" y="250" width="195" height="105" as="geometry" /></mxCell>
+        <mxCell id="n_gpu" value="&lt;b&gt;On-Prem GPU Server&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:11px;&quot;&gt;vLLM (Qwen2.5-VL-7B + 7B)&lt;br/&gt;PaddleOCR · 1× 24 GB VRAM&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#15803d;strokeWidth=1.8;fontSize=13;fontColor=#0f172a;align=center;verticalAlign=middle;spacing=6;" vertex="1" parent="1"><mxGeometry x="1005" y="420" width="390" height="110" as="geometry" /></mxCell>
+        <mxCell id="n_oidc" value="&lt;b&gt;Corporate OIDC / AD&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:11px;&quot;&gt;SSO + MFA for internal staff&lt;br/&gt;(Local MFA for suppliers)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f3e8ff;strokeColor=#7e22ce;strokeWidth=1.8;fontSize=13;fontColor=#0f172a;align=center;verticalAlign=middle;spacing=6;" vertex="1" parent="1"><mxGeometry x="65" y="665" width="250" height="95" as="geometry" /></mxCell>
+        <mxCell id="n_plm" value="&lt;b&gt;PLM System&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:11px;&quot;&gt;Read-only released parts &amp;&lt;br/&gt;80 MB CAD → Meshopt/KTX2&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f3e8ff;strokeColor=#7e22ce;strokeWidth=1.8;fontSize=13;fontColor=#0f172a;align=center;verticalAlign=middle;spacing=6;" vertex="1" parent="1"><mxGeometry x="385" y="665" width="250" height="95" as="geometry" /></mxCell>
+        <mxCell id="n_erp" value="&lt;b&gt;ERP System&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:11px;&quot;&gt;Read-only supplier master &amp;&lt;br/&gt;PO reference snapshots&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f3e8ff;strokeColor=#7e22ce;strokeWidth=1.8;fontSize=13;fontColor=#0f172a;align=center;verticalAlign=middle;spacing=6;" vertex="1" parent="1"><mxGeometry x="705" y="665" width="250" height="95" as="geometry" /></mxCell>
+        <mxCell id="n_smtp" value="&lt;b&gt;Internal SMTP Relay&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:11px;&quot;&gt;Outbound email alerts&lt;br/&gt;(no prices in email body)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f3e8ff;strokeColor=#7e22ce;strokeWidth=1.8;fontSize=13;fontColor=#0f172a;align=center;verticalAlign=middle;spacing=6;" vertex="1" parent="1"><mxGeometry x="1025" y="665" width="250" height="95" as="geometry" /></mxCell>
+        <mxCell id="e1" value="HTTPS / WSS" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.6;endArrow=classic;endFill=1;fontSize=11;fontColor=#0f172a;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="n_sup" target="n_waf">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" value="HTTPS / WSS" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.6;endArrow=classic;endFill=1;fontSize=11;fontColor=#0f172a;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="n_staff" target="n_waf">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" value="HTTP / WS (TLS)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#c2410c;strokeWidth=1.6;endArrow=classic;endFill=1;fontSize=11;fontColor=#0f172a;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="n_waf" target="n_api">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" value="ICAP scan" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#b45309;strokeWidth=1.6;endArrow=classic;endFill=1;fontSize=11;fontColor=#0f172a;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="n_api" target="n_clam">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" value="MongoDB TLS" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#15803d;strokeWidth=1.6;endArrow=classic;endFill=1;fontSize=11;fontColor=#0f172a;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="n_api" target="n_mongo">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="710" y="62" />
+              <mxPoint x="1102" y="62" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e6" value="S3 HTTPS" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#15803d;strokeWidth=1.6;endArrow=classic;endFill=1;fontSize=11;fontColor=#0f172a;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="n_api" target="n_minio">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="710" y="44" />
+              <mxPoint x="1307" y="44" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e7" value="AMQP publish" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1d4ed8;strokeWidth=1.6;endArrow=classic;endFill=1;fontSize=11;fontColor=#0f172a;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="n_api" target="n_rmq">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="680" y="190" />
+              <mxPoint x="680" y="222" />
+              <mxPoint x="1055" y="222" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e8" value="AMQP consume" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1d4ed8;strokeWidth=1.6;endArrow=classic;endFill=1;fontSize=11;fontColor=#0f172a;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="n_rmq" target="n_worker">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1005" y="236" />
+              <mxPoint x="620" y="236" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e9" value="AMQP consume" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1d4ed8;strokeWidth=1.6;endArrow=classic;endFill=1;fontSize=11;fontColor=#0f172a;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="n_rmq" target="n_doc">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1005" y="375" />
+              <mxPoint x="665" y="375" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e10" value="MongoDB TLS (deadlines/audit)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0f766e;strokeWidth=1.6;endArrow=classic;endFill=1;fontSize=11;fontColor=#0f172a;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="n_worker" target="n_mongo">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="618" y="250" />
+              <mxPoint x="618" y="206" />
+              <mxPoint x="1035" y="206" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e11" value="MongoDB TLS (results/flags)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0f766e;strokeWidth=1.6;endArrow=classic;endFill=1;fontSize=11;fontColor=#0f172a;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="n_doc" target="n_mongo">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="710" y="548" />
+              <mxPoint x="1410" y="548" />
+              <mxPoint x="1410" y="145" />
+              <mxPoint x="1200" y="145" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e12" value="S3 HTTPS (read file)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#15803d;strokeWidth=1.6;endArrow=classic;endFill=1;fontSize=11;fontColor=#0f172a;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="n_doc" target="n_minio">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="710" y="560" />
+              <mxPoint x="1422" y="560" />
+              <mxPoint x="1422" y="120" />
+              <mxPoint x="1395" y="120" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e13" value="HTTP (vLLM / OCR)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7c2d12;strokeWidth=1.6;endArrow=classic;endFill=1;fontSize=11;fontColor=#0f172a;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="n_doc" target="n_gpu">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="618" y="530" />
+              <mxPoint x="618" y="536" />
+              <mxPoint x="1005" y="536" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e14" value="OIDC / HTTPS" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7e22ce;strokeWidth=1.6;endArrow=classic;endFill=1;fontSize=11;fontColor=#0f172a;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="n_api" target="n_oidc">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="505" y="140" />
+              <mxPoint x="505" y="596" />
+              <mxPoint x="190" y="596" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e15" value="HTTPS mTLS" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7e22ce;strokeWidth=1.6;endArrow=classic;endFill=1;fontSize=11;fontColor=#0f172a;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="n_worker" target="n_plm">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="512" y="310" />
+              <mxPoint x="512" y="608" />
+              <mxPoint x="510" y="608" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e16" value="HTTPS mTLS" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7e22ce;strokeWidth=1.6;endArrow=classic;endFill=1;fontSize=11;fontColor=#0f172a;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="n_worker" target="n_erp">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="538" y="355" />
+              <mxPoint x="538" y="636" />
+              <mxPoint x="830" y="636" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e17" value="SMTP STARTTLS" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7e22ce;strokeWidth=1.6;endArrow=classic;endFill=1;fontSize=11;fontColor=#0f172a;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="n_worker" target="n_smtp">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="552" y="355" />
+              <mxPoint x="552" y="648" />
+              <mxPoint x="1150" y="648" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e18" value="HTTP scrape" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#475569;strokeWidth=1.6;endArrow=classic;endFill=1;fontSize=11;fontColor=#0f172a;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="n_obs" target="n_api">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="925" y="450" />
+              <mxPoint x="925" y="200" />
+              <mxPoint x="710" y="165" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
