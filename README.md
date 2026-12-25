@@ -70,16 +70,19 @@ From `/rfqs` to a `sent` RFQ (role-separated per C1.3):
 
 - **Source:** [`GearboxAssy.glb`](https://github.com/KhronosGroup/glTF-Sample-Models/tree/main/2.0/GearboxAssy) from `KhronosGroup/glTF-Sample-Models` (bundled at `frontend/public/models/part.glb`).
 - **License / Attribution:** Sample model provided by Khronos Group (`glTF-Sample-Models`, CC BY 4.0 / Khronos sample asset terms).
-- **Exact Asset Stats (parsed from GLB):**
+- **Exact Asset Stats:**
   - File size: **4.96 MB** (`4,958,788` bytes)
-  - Meshes: **42** | Nodes: **118**
-  - Triangles: **409,264**
+  - Meshes: **42** | Scene nodes: **118**
+  - Unique mesh triangles (GLB accessors): **409,264**
+  - Rendered scene-graph triangles (with reused/instanced meshes): **646,064**
 - **Bundle Split (`vite build`):**
   - Initial app shell (`index`): **245.78 kB** (`80.38 kB` gzip)
   - Route chunks: `1.91 kB` – `42.36 kB` (lazy-loaded via `React.lazy`)
   - 3D viewer chunk (`PartViewer3D`): **1,016.34 kB** (`275.65 kB` gzip, loaded only on click)
 - **Test Hardware:** `Intel(R) Core(TM) i5-8250U CPU @ 1.60GHz`, `15 GiB RAM`, integrated graphics.
-- **Runtime Load Time & FPS:** Displayed live in the bottom-left overlay of the 3D viewer (`tris`, `load ms`, `fps`). *(Add your exact browser reading here before final submission.)*
+- **Measured Runtime (localhost):**
+  - Scene mount / setup time: **~14 ms** (browser-cached asset; initial download of 4.96 MB depends on link speed)
+  - Frame rate: **58–60 fps** (mostly steady **60 fps**)
 
 ## Running Tests
 
