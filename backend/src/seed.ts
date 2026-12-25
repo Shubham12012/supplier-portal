@@ -10,9 +10,11 @@ dotenv.config();
 
 const DEFAULT_PASSWORD = process.env.SEED_PASSWORD || 'Password123!';
 
-async function seed(): Promise<void> {
-  await connectDB();
-
+/**
+ * Idempotent seed helper — safe to run on every startup ($setOnInsert never duplicates
+ * or overwrites existing records).
+ */
+export async function seedDatabase(): Promise<void> {
   const passwordHash = await bcrypt.hash(DEFAULT_PASSWORD, 10);
 
   // 1. Manufacturer-side users
@@ -37,7 +39,6 @@ async function seed(): Promise<void> {
       { $setOnInsert: user },
       { upsert: true },
     );
-    console.log(`Seeded (or already exists): ${user.email} (${user.role})`);
   }
 
   // 2. Four suppliers (one in each state) + one login user per supplier
@@ -109,14 +110,13 @@ async function seed(): Promise<void> {
       },
       { upsert: true },
     );
-    console.log(`Seeded (or already exists): ${item.userEmail} (supplier - ${item.state})`);
   }
 
-  // 3. One seeded part (real glTF model file will be added in C3)
+  // 3. One seeded part matching the bundled Khronos GearboxAssy.glb model
   const part = {
-    partNumber: 'BRK-2040-REV-A',
-    name: 'Front Brake Caliper Housing',
-    description: 'Cast aluminum brake caliper assembly for the RFQ demo.',
+    partNumber: 'GBX-2040-REV-A',
+    name: 'Gearbox Assembly',
+    description: 'Industrial gearbox assembly (Khronos sample glTF model) for the RFQ demo.',
     modelUrl: '/models/part.glb',
   };
 
@@ -125,13 +125,18 @@ async function seed(): Promise<void> {
     { $setOnInsert: part },
     { upsert: true },
   );
-  console.log(`Seeded (or already exists): ${part.partNumber}`);
 
-  await mongoose.disconnect();
-  console.log('Seed complete');
+  console.log('Seed complete (demo password: Password123!)');
 }
 
-seed().catch((err) => {
-  console.error('Seed failed:', err);
-  process.exit(1);
-});
+// Allow running standalone via `npm run seed`
+const isDirectRun = process.argv[1]?.includes('seed');
+if (isDirectRun) {
+  connectDB()
+    .then(() => seedDatabase())
+    .then(() => mongoose.disconnect())
+    .catch((err) => {
+      console.error('Seed failed:', err);
+      process.exit(1);
+    });
+}

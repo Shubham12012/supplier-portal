@@ -1,40 +1,101 @@
-# Supplier Portal
+# Supplier Portal (Part C)
 
-Working prototype for the Supplier Portal (Part C): Express + TypeScript + MongoDB API, Python FastAPI document service, and React + TypeScript + React Three Fiber front end.
+Full-stack prototype for the Vehicle Manufacturer Supplier Portal assessment:
 
-> **Status:** Day 1 skeleton only (health checks and Docker Compose wiring). Authentication, workflow rules, document extraction, and 3D viewer are coming next.
+- **Backend (`backend/`):** Node.js, Express, TypeScript, MongoDB (Mongoose), JWT auth, Socket.IO real-time updates, Jest tests.
+- **Document Service (`doc-service/`):** Python 3.12, FastAPI, `openpyxl`, `rapidfuzz`, background extraction, `pytest` tests.
+- **Frontend (`frontend/`):** React 18, TypeScript, Vite, Tailwind CSS v4 + daisyUI v5 (`corporate` theme), React Router (lazy-loaded routes), Three.js / React Three Fiber (lazy-loaded on click, with WebGL fallback).
 
-## Structure
-
-```text
-supplier-portal/
-├── docker-compose.yml
-├── .env.example
-├── backend/       # Node.js, Express, TypeScript, Mongoose
-├── doc-service/   # Python, FastAPI, openpyxl, rapidfuzz
-├── frontend/      # React, Vite, TypeScript (R3F to be added in C3)
-└── samples/       # Excel templates, sample quotes, and 3D glTF model
-```
-
-## Quick Start
+## Quick Start (One Command)
 
 ```bash
-cp .env.example .env
 docker compose up --build
 ```
 
-- Front end: http://localhost:3000
-- Backend health check: http://localhost:4000/api/health
-- MongoDB and `doc-service` stay on the internal Docker network; the backend checks both in `/api/health`.
+Then open **http://localhost:3000** in your browser.
 
-## Click Count (RFQ List → Sent RFQ)
+- On startup, the backend connects to MongoDB, **automatically runs the idempotent seed**, starts the 24h reminder / auto-close deadline job, and initializes Socket.IO.
+- MongoDB (`27017`) and `doc-service` (`8000`) stay on the internal Docker network; Nginx proxies `/api/` and `/socket.io/` from port `3000` to `backend:4000`.
+- First-time builds also create the `mongo_data` and `uploads_data` Docker volumes.
 
-_To be measured and documented once C3 is implemented._
+To stop containers (keeping data): `docker compose down`  
+To stop and reset all data cleanly: `docker compose down -v`
 
-## 3D Model Measurements
+## Demo Accounts
 
-_To be measured and documented once C3 is implemented._
+All seeded accounts share the password **`Password123!`**. Quick-fill buttons are also on the login screen.
+
+| Role | Email | Supplier / Initial State |
+|---|---|---|
+| `buyer` | `buyer@portal.example` | Internal (Alice Buyer) |
+| `manager` | `manager@portal.example` | Internal (Marcus Manager) |
+| `supplier` | `supplier.candidate@apex.example` | Apex Precision Parts (`Candidate`) |
+| `supplier` | `supplier.approved@kuroda.example` | Kuroda Automotive (`Approved`) |
+| `supplier` | `supplier.active@bharat.example` | Bharat Forgeworks (`Active`) |
+| `supplier` | `supplier.blocked@nordic.example` | Nordic Castings AB (`Blocked`) |
+
+## Key Features Implemented
+
+- **RBAC & Supplier Isolation:** Server-side JWT + role middleware (`buyer`, `manager`, `supplier`). A central `canAccessSupplier()` guard and route-level scoping ensure suppliers can never read or modify another supplier's RFQs, bid lists, quotes, uploaded files, awards, 3D comment threads, or live notifications.
+- **Supplier State Machine:** `Candidate → Approved → Active`, `Blocked` from any non-blocked state, and `Blocked → Candidate` for re-assessment. Manual `Approved → Active` is blocked on the API—suppliers become `Active` only when an award is approved. Supplier codes use `SUP-<COUNTRY>-<last 6 chars of _id>` with a sparse unique index.
+- **RFQ Lifecycle & Deadline Job:** `draft → approved → sent → closed`, bid-list rule (`Approved` or `Active` only), past-deadline guard, 24h reminder + auto-close background job logged to `AuditLog` as `system`, and a clearly labeled **Test Clock** sidebar widget (`+24h`, `+7d`, `Reset`) for demo testing.
+- **Excel Extraction & Multi-Row Quotes:** Blank template download (`GET /api/quotes/template`), stage-before-upload confirmation, background processing via FastAPI `doc-service`, fuzzy header mapping (`rapidfuzz`), validation for missing/invalid/negative values, total mismatches, and currency mismatches. Every row in the workbook is extracted and compared side by side.
+- **Buyer Review & Revision Checklist:** Raw automated extraction flags stay internal to buyer/manager. Buyers can download the original uploaded `.xlsx`, fix extracted values in place (preserving `originalValue`), and send a checklist **Request Revision** back to the supplier. Supplier re-uploads are locked while awaiting review or during award approval.
+- **Award Shortlist & Share-of-Business Split:** Buyer shortlists `(supplier, row)` bids into a cart-like box; manager assigns share percentages summing to **100%** (e.g. `60/40`, `25/25/50`) and approves or rejects. Winning `Approved` suppliers automatically transition to `Active`, and each winner sees only its own award share.
+- **Live Updates & Notifications (Plus):** Socket.IO authenticates via JWT and isolates sockets into `role:buyer`, `role:manager`, or `supplier:<supplierId>` rooms. Persistent notification bell + instant refresh of comparison grids and upload status without reloading.
+- **3D Part Viewer & Isolated Pins:** Lazy-loaded React Three Fiber viewer (split out of the initial JS bundle) with orbit, zoom, Fit to View, Section cut slider, Exploded view slider, loading progress indicator, WebGL-disabled fallback card, and surface-anchored comment pins with nested replies isolated per supplier thread.
+- **Append-Only Audit Log:** Every state change, approval, quote submission/revision, field correction, revision request, award decision, and system deadline action is logged and readable by `manager` only.
+
+## Sample Excel Files (`samples/`)
+
+| File | Purpose |
+|---|---|
+| `cost_breakdown_template.xlsx` | Blank template (also downloadable inside the portal) |
+| `sample_clean.xlsx` | Valid values, exact total (`108.00`), matching currency (`USD`) |
+| `sample_renamed_reordered.xlsx` | Renamed & re-ordered columns + extra `Supplier Notes` column kept unmapped |
+| `sample_missing_inconsistent.xlsx` | Missing `tooling` & `logistics`, currency mismatch (`EUR` vs `USD`) |
+| `sample_total_mismatch.xlsx` | Complete parts summing to `108.00` vs stated total `125.00` |
+
+## Click Count: RFQ List → Sent RFQ
+
+From `/rfqs` to a `sent` RFQ (role-separated per C1.3):
+
+- **Buyer (create draft):** `New RFQ` (1) → select eligible supplier (2) → `Create RFQ` (3) — *auto-opens `/rfqs/:id`*
+- **Manager (approve bid list):** `Approve RFQ` (4) → confirm `Approve` (5)
+- **Buyer (send RFQ):** `Send RFQ` (6) → confirm `Send RFQ` (7 — or **6 clicks** for each single-role flow from the RFQ page)
+
+*(Note: opening the RFQ row from `/rfqs` when switching users adds 1 navigation click per role switch.)*
+
+## 3D Model Details & Measurements
+
+- **Source:** [`GearboxAssy.glb`](https://github.com/KhronosGroup/glTF-Sample-Models/tree/main/2.0/GearboxAssy) from `KhronosGroup/glTF-Sample-Models` (bundled at `frontend/public/models/part.glb`).
+- **License / Attribution:** Sample model provided by Khronos Group (`glTF-Sample-Models`, CC BY 4.0 / Khronos sample asset terms).
+- **Exact Asset Stats (parsed from GLB):**
+  - File size: **4.96 MB** (`4,958,788` bytes)
+  - Meshes: **42** | Nodes: **118**
+  - Triangles: **409,264**
+- **Bundle Split (`vite build`):**
+  - Initial app shell (`index`): **245.78 kB** (`80.38 kB` gzip)
+  - Route chunks: `1.91 kB` – `42.36 kB` (lazy-loaded via `React.lazy`)
+  - 3D viewer chunk (`PartViewer3D`): **1,016.34 kB** (`275.65 kB` gzip, loaded only on click)
+- **Test Hardware:** `Intel(R) Core(TM) i5-8250U CPU @ 1.60GHz`, `15 GiB RAM`, integrated graphics.
+- **Runtime Load Time & FPS:** Displayed live in the bottom-left overlay of the 3D viewer (`tris`, `load ms`, `fps`). *(Add your exact browser reading here before final submission.)*
+
+## Running Tests
+
+**Backend (Jest — state machine, bid-list rule, supplier isolation & RBAC):**
+```bash
+cd backend
+npm test
+```
+
+**Python Document Service (`pytest` — all Excel samples + background job API):**
+```bash
+docker run --rm -v "$PWD":/workspace -w /workspace/doc-service supplier-portal-doc-service python -m pytest -v
+```
 
 ## AI Tool Usage
 
-_To be updated as the project progresses (aligned with Part A)._
+Consistent with Part A:
+- **Claude:** Reviewing the assessment brief, clarifying workflow edge cases, and drafting the Part A implementation plan.
+- **Antigravity CLI:** Scaffolding boilerplate, drafting controllers/components/tests, debugging Docker/TypeScript issues, and assisting with documentation. Every design choice (MVC layout, keeping parser flags internal to buyers, revision checklist, multi-row quote comparison, award shortlist & split, upload lock rule, lazy loading routes & 3D viewer, WebGL fallback, past-deadline validation) was reviewed and steered interactively, and verified with `tsc --noEmit`, `vite build`, Jest, `pytest`, and a clean `docker compose -f docker-compose.yml up --build` smoke test.

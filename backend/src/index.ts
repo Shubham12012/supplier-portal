@@ -4,6 +4,7 @@ import express from 'express';
 import { connectDB } from './_config/db.js';
 import { initSocket } from './_config/socket.js';
 import { startDeadlineJob } from './deadlineJob.js';
+import { seedDatabase } from './seed.js';
 import auditRoutes from './routes/audit.routes.js';
 import authRoutes from './routes/auth.routes.js';
 import clockRoutes from './routes/clock.routes.js';
@@ -19,6 +20,10 @@ const app = express();
 const port = Number(process.env.PORT) || 4000;
 
 app.use(express.json());
+// Lightweight health endpoint used by Docker Compose startup checks.
+app.get('/api/health', (_req, res) => {
+  res.json({ status: 'ok' });
+});
 app.use('/api/auth', authRoutes);
 app.use('/api/suppliers', supplierRoutes);
 app.use('/api/audit-logs', auditRoutes);
@@ -34,6 +39,7 @@ initSocket(server);
 async function start(): Promise<void> {
   try {
     await connectDB();
+    await seedDatabase();
     startDeadlineJob();
     server.listen(port, () => {
       console.log(`Server running on http://localhost:${port}`);
