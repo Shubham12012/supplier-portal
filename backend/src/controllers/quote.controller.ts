@@ -201,6 +201,16 @@ export async function uploadQuote(req: Request, res: Response): Promise<void> {
       return;
     }
 
+    // An .xlsx file is a ZIP archive, so valid workbooks always start with "PK" (0x50 0x4B).
+    if (
+      req.file.buffer.length < 2 ||
+      req.file.buffer[0] !== 0x50 ||
+      req.file.buffer[1] !== 0x4b
+    ) {
+      res.status(400).json({ error: 'File is not a valid .xlsx workbook' });
+      return;
+    }
+
     const rfq = await Rfq.findById(rfqId);
     if (!rfq) {
       res.status(404).json({ error: 'RFQ not found' });

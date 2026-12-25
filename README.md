@@ -58,13 +58,7 @@ All seeded accounts share the password **`Password123!`**. Quick-fill buttons ar
 
 ## Click Count: RFQ List → Sent RFQ
 
-From `/rfqs` to a `sent` RFQ (role-separated per C1.3):
-
-- **Buyer (create draft):** `New RFQ` (1) → select eligible supplier (2) → `Create RFQ` (3) — *auto-opens `/rfqs/:id`*
-- **Manager (approve bid list):** `Approve RFQ` (4) → confirm `Approve` (5)
-- **Buyer (send RFQ):** `Send RFQ` (6) → confirm `Send RFQ` (7 — or **6 clicks** for each single-role flow from the RFQ page)
-
-*(Note: opening the RFQ row from `/rfqs` when switching users adds 1 navigation click per role switch.)*
+Buyer path from `/rfqs` to a sent RFQ is 5 clicks: New RFQ (1), select supplier (2), Create RFQ (3, opens the RFQ page), Send RFQ (4), confirm Send (5). The manager's bid-list approval is a separate user and takes 2 clicks (Approve RFQ, confirm). Login and switching users are not counted.
 
 ## 3D Model Details & Measurements
 
@@ -84,15 +78,31 @@ From `/rfqs` to a `sent` RFQ (role-separated per C1.3):
   - Scene mount / setup time: **~14 ms** (browser-cached asset; initial download of 4.96 MB depends on link speed)
   - Frame rate: **58–60 fps** (mostly steady **60 fps**)
 
+## Differences from Part A
+
+- **Built beyond plan:** Socket.IO live updates, share-of-business split award, section and exploded 3D views, notification bell.
+- **Not built:** second language / `react-i18next`, model optimisation, local AI for scanned PDFs (designed in Part B).
+- **Test clock note:** The test clock is in memory and resets when the backend restarts.
+
+## Security Notes
+
+`JWT_SECRET` has a dev default; change it outside local use. Uploads are limited to `.xlsx`, 30 MB, with a content check.
+
 ## Running Tests
 
 **Backend (Jest — state machine, bid-list rule, supplier isolation & RBAC):**
 ```bash
 cd backend
+npm install
 npm test
 ```
 
 **Python Document Service (`pytest` — all Excel samples + background job API):**
+```bash
+cd doc-service && pip install -r requirements.txt && python -m pytest
+```
+
+Or run via Docker:
 ```bash
 docker run --rm -v "$PWD":/workspace -w /workspace/doc-service supplier-portal-doc-service python -m pytest -v
 ```
